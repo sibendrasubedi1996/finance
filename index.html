@@ -40,6 +40,29 @@
       margin: 0 auto;
     }
 
+    /* Login Screen */
+    #loginSection {
+      max-width: 420px;
+      margin: 80px auto;
+      background: var(--card);
+      padding: 36px 28px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+
+    #loginSection h1 {
+      font-size: 1.5rem;
+      margin-bottom: 10px;
+    }
+
+    #loginSection p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 24px;
+    }
+
     header {
       display: flex;
       flex-wrap: wrap;
@@ -56,8 +79,21 @@
 
     .controls {
       display: flex;
+      flex-wrap: wrap;
       gap: 10px;
       align-items: center;
+    }
+
+    .user-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      font-weight: 600;
     }
 
     input[type="month"], select, input[type="text"], input[type="number"], input[type="date"] {
@@ -98,7 +134,12 @@
       background: #f8fafc;
     }
 
-    /* Summary Cards */
+    .btn-danger {
+      background: var(--personal-bg);
+      color: var(--personal);
+      border: 1px solid #fecaca;
+    }
+
     .summary-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -139,7 +180,6 @@
     .c-personal { color: var(--personal); }
     .c-balance { color: var(--primary); }
 
-    /* Main Grid */
     .main-grid {
       display: grid;
       grid-template-columns: 1fr 1.4fr;
@@ -176,7 +216,6 @@
       border-bottom: 1px solid var(--border);
     }
 
-    /* Breakdown Bars */
     .breakdown-section {
       margin-bottom: 18px;
     }
@@ -219,7 +258,6 @@
       border-radius: 6px;
     }
 
-    /* Transactions Table */
     .table-header {
       display: flex;
       flex-wrap: wrap;
@@ -301,20 +339,35 @@
       color: var(--muted);
       font-size: 0.95rem;
     }
+
+    .hidden {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
 
-<div class="container">
-  <!-- Header -->
+<!-- Login Screen -->
+<div id="loginSection">
+  <h1>💰 Finance Tracker</h1>
+  <p>आफ्नो व्यक्तिगत हिसाबकिताब सुरक्षित राख्न र जुनसुकै डिभाइसबाट हेर्न Google Account बाट लगइन गर्नुहोस्।</p>
+  <button id="loginBtn" class="btn-primary" style="width: 100%; padding: 12px;">
+    🔐 Sign in with Google
+  </button>
+</div>
+
+<!-- Main App Container -->
+<div id="appSection" class="container hidden">
   <header>
     <div>
       <h1>💰 My Expense & Income Tracker</h1>
-      <p style="color: var(--muted); font-size: 0.9rem;">Track Income, Needful Expenses & Personal Expenses</p>
+      <p style="color: var(--muted); font-size: 0.9rem;">Cloud Synced • Private Account</p>
     </div>
     <div class="controls">
+      <div class="user-badge" id="userInfo">Loading...</div>
       <input type="month" id="monthFilter" title="Select Month" />
-      <button class="btn-outline" onclick="exportCSV()">⬇ Export CSV</button>
+      <button class="btn-outline" id="exportBtn">⬇ Export CSV</button>
+      <button class="btn-danger" id="logoutBtn">Logout</button>
     </div>
   </header>
 
@@ -344,13 +397,12 @@
 
   <!-- Add Transaction & Monthly Breakdown -->
   <div class="main-grid">
-    <!-- Left: Entry Form -->
     <div class="card">
       <h2>➕ Add New Entry</h2>
       <form id="entryForm">
         <div class="form-group">
           <label for="type">Transaction Type (प्रकार)</label>
-          <select id="type" onchange="updateCategorySuggestions()" required>
+          <select id="type" required>
             <option value="needful">Needful / Common Expense (गर्नैपर्ने खर्च)</option>
             <option value="personal">Personal Expense (व्यक्तिगत खर्च)</option>
             <option value="income">Income (आम्दानी / कमाइ)</option>
@@ -359,7 +411,7 @@
 
         <div class="form-group">
           <label for="category">Category / Source (शीर्षक)</label>
-          <input type="text" id="category" list="categoryList" placeholder="e.g. Groceries, Rent, Salary, Coffee..." required />
+          <input type="text" id="category" list="categoryList" placeholder="e.g. Groceries, Rent, Salary..." required />
           <datalist id="categoryList"></datalist>
         </div>
 
@@ -378,11 +430,10 @@
           <input type="text" id="note" placeholder="कहाँ वा के को लागि?" />
         </div>
 
-        <button type="submit" class="btn-primary" style="width: 100%;">Save Entry</button>
+        <button type="submit" id="saveBtn" class="btn-primary" style="width: 100%;">Save Entry</button>
       </form>
     </div>
 
-    <!-- Right: Detailed Monthly Breakdown -->
     <div class="card">
       <h2>📊 Monthly Detailed Report (कहाँ कति भयो?)</h2>
       <div id="breakdownContainer"></div>
@@ -394,10 +445,10 @@
     <div class="table-header">
       <h2 style="border:none; margin:0; padding:0;">📝 Transaction Details</h2>
       <div class="filter-tabs">
-        <button class="tab-btn active" onclick="setTypeFilter('all', this)">All</button>
-        <button class="tab-btn" onclick="setTypeFilter('income', this)">Income</button>
-        <button class="tab-btn" onclick="setTypeFilter('needful', this)">Needful</button>
-        <button class="tab-btn" onclick="setTypeFilter('personal', this)">Personal</button>
+        <button class="tab-btn active" data-filter="all">All</button>
+        <button class="tab-btn" data-filter="income">Income</button>
+        <button class="tab-btn" data-filter="needful">Needful</button>
+        <button class="tab-btn" data-filter="personal">Personal</button>
       </div>
     </div>
 
@@ -419,28 +470,163 @@
   </div>
 </div>
 
-<script>
-  // State Management
-  let transactions = JSON.parse(localStorage.getItem('sibendra_finance_v1')) || [];
-  let currentTypeFilter = 'all';
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, query } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-  // Suggested Categories per Type
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyAjqHIzZIcq7UgIsHHxOIJKQ9kBLdDXqvg",
+  authDomain: "sibendra-finance.firebaseapp.com",
+  projectId: "sibendra-finance",
+  storageBucket: "sibendra-finance.firebasestorage.app",
+  messagingSenderId: "353051585557",
+  appId: "1:353051585557:web:c349501b6ff91421d4321c"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const provider = new GoogleAuthProvider();
+
+  let currentUser = null;
+  let transactions = [];
+  let currentTypeFilter = 'all';
+  let unsubscribeSnapshot = null;
+
   const suggestions = {
     needful: ['House Rent', 'Groceries & Food', 'Electricity / Water / Internet', 'Fuel & Vehicle Maintenance', 'Office / Business Expense', 'Family Support', 'Health & Medicine'],
     personal: ['Dining Out & Cafe', 'Shopping & Clothes', 'Travel & Outing', 'Gadgets & Accessories', 'Entertainment / Movies', 'Personal Care'],
     income: ['Salary', 'CSC Global / Business', 'Freelance / Tech Project', 'Bonus / Commission', 'Investment / Return', 'Other Income']
   };
 
-  // Initialize Default Date & Month
+  // Set Default Date & Month
   const today = new Date();
   const yyyy = today.getFullYear();
   const mm = String(today.getMonth() + 1).padStart(2, '0');
   const dd = String(today.getDate()).padStart(2, '0');
-
   document.getElementById('date').value = `${yyyy}-${mm}-${dd}`;
   document.getElementById('monthFilter').value = `${yyyy}-${mm}`;
 
+  // Auth Listeners
+  document.getElementById('loginBtn').addEventListener('click', async () => {
+    try {
+      await signInWithPopup(auth, provider);
+    } catch (error) {
+      alert("Login Error: " + error.message);
+    }
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    signOut(auth);
+  });
+
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      currentUser = user;
+      document.getElementById('loginSection').classList.add('hidden');
+      document.getElementById('appSection').classList.remove('hidden');
+      document.getElementById('userInfo').textContent = `👤 ${user.displayName || user.email}`;
+      listenToUserTransactions(user.uid);
+    } else {
+      currentUser = null;
+      transactions = [];
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      document.getElementById('appSection').classList.add('hidden');
+      document.getElementById('loginSection').classList.remove('hidden');
+    }
+  });
+
+  // Real-time Sync from Firestore (User Specific Path)
+  function listenToUserTransactions(uid) {
+    if (unsubscribeSnapshot) unsubscribeSnapshot();
+    const userTxRef = collection(db, "users", uid, "transactions");
+    const q = query(userTxRef);
+
+    unsubscribeSnapshot = onSnapshot(q, (snapshot) => {
+      transactions = snapshot.docs.map(docSnap => ({
+        docId: docSnap.id,
+        ...docSnap.data()
+      }));
+      renderApp();
+    }, (error) => {
+      console.error("Firestore Error:", error);
+      alert("डेटा लोड गर्न समस्या भयो: " + error.message);
+    });
+  }
+
+  // Add Entry to Firestore
+  document.getElementById('entryForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!currentUser) return;
+
+    const saveBtn = document.getElementById('saveBtn');
+    const type = document.getElementById('type').value;
+    const category = document.getElementById('category').value.trim();
+    const amount = parseFloat(document.getElementById('amount').value);
+    const date = document.getElementById('date').value;
+    const note = document.getElementById('note').value.trim();
+
+    if (!category || isNaN(amount) || amount <= 0 || !date) return;
+
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Saving...";
+
+    try {
+      await addDoc(collection(db, "users", currentUser.uid, "transactions"), {
+        createdAt: Date.now(),
+        type,
+        category,
+        amount,
+        date,
+        note
+      });
+
+      document.getElementById('monthFilter').value = date.slice(0, 7);
+      document.getElementById('category').value = '';
+      document.getElementById('amount').value = '';
+      document.getElementById('note').value = '';
+    } catch (error) {
+      alert("Save गर्न सकिएन: " + error.message);
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Save Entry";
+    }
+  });
+
+  // Delete Entry from Firestore
+  window.deleteEntry = async function(docId) {
+    if (!currentUser) return;
+    if (confirm('के तपाईं यो विवरण हटाउन चाहनुहुन्छ?')) {
+      try {
+        await deleteDoc(doc(db, "users", currentUser.uid, "transactions", docId));
+      } catch (error) {
+        alert("Delete गर्न सकिएन: " + error.message);
+      }
+    }
+  };
+
+  // UI Event Listeners
+  document.getElementById('type').addEventListener('change', updateCategorySuggestions);
   document.getElementById('monthFilter').addEventListener('change', renderApp);
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentTypeFilter = btn.dataset.filter;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderApp();
+    });
+  });
 
   function updateCategorySuggestions() {
     const type = document.getElementById('type').value;
@@ -453,70 +639,14 @@
     });
   }
 
-  // Add Entry
-  document.getElementById('entryForm').addEventListener('submit', function(e) {
-    e.preventDefault();
-    const type = document.getElementById('type').value;
-    const category = document.getElementById('category').value.trim();
-    const amount = parseFloat(document.getElementById('amount').value);
-    const date = document.getElementById('date').value;
-    const note = document.getElementById('note').value.trim();
-
-    if (!category || isNaN(amount) || amount <= 0 || !date) return;
-
-    const newEntry = {
-      id: Date.now(),
-      type,
-      category,
-      amount,
-      date,
-      note
-    };
-
-    transactions.push(newEntry);
-    saveData();
-
-    // Switch filter to the added entry's month so user sees it immediately
-    document.getElementById('monthFilter').value = date.slice(0, 7);
-
-    // Reset inputs
-    document.getElementById('category').value = '';
-    document.getElementById('amount').value = '';
-    document.getElementById('note').value = '';
-
-    renderApp();
-  });
-
-  function deleteEntry(id) {
-    if (confirm('के तपाईं यो विवरण हटाउन चाहनुहुन्छ?')) {
-      transactions = transactions.filter(t => t.id !== id);
-      saveData();
-      renderApp();
-    }
-  }
-
-  function saveData() {
-    localStorage.setItem('sibendra_finance_v1', JSON.stringify(transactions));
-  }
-
-  function setTypeFilter(type, btn) {
-    currentTypeFilter = type;
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    renderApp();
-  }
-
   function formatMoney(num) {
     return 'Rs. ' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
   }
 
   function renderApp() {
     const selectedMonth = document.getElementById('monthFilter').value;
+    const monthlyTx = transactions.filter(t => t.date && t.date.startsWith(selectedMonth));
 
-    // Filter transactions for selected month
-    const monthlyTx = transactions.filter(t => t.date.startsWith(selectedMonth));
-
-    // Calculate Monthly Totals
     let income = 0, needful = 0, personal = 0;
     monthlyTx.forEach(t => {
       if (t.type === 'income') income += t.amount;
@@ -526,14 +656,12 @@
 
     const monthlyBal = income - (needful + personal);
 
-    // Calculate Overall All-Time Balance
     let allTimeBal = 0;
     transactions.forEach(t => {
       if (t.type === 'income') allTimeBal += t.amount;
       else allTimeBal -= t.amount;
     });
 
-    // Update Summary Cards
     document.getElementById('totalIncome').textContent = formatMoney(income);
     document.getElementById('totalNeedful').textContent = formatMoney(needful);
     document.getElementById('totalPersonal').textContent = formatMoney(personal);
@@ -564,8 +692,7 @@
     };
 
     monthlyTx.forEach(t => {
-      const cat = t.category;
-      groups[t.type].items[cat] = (groups[t.type].items[cat] || 0) + t.amount;
+      groups[t.type].items[t.category] = (groups[t.type].items[t.category] || 0) + t.amount;
     });
 
     let html = '';
@@ -606,14 +733,11 @@
 
   function renderTable(monthlyTx) {
     const tbody = document.getElementById('transactionTable');
-    let filtered = monthlyTx;
+    let filtered = currentTypeFilter === 'all'
+      ? [...monthlyTx]
+      : monthlyTx.filter(t => t.type === currentTypeFilter);
 
-    if (currentTypeFilter !== 'all') {
-      filtered = monthlyTx.filter(t => t.type === currentTypeFilter);
-    }
-
-    // Sort newest date first
-    filtered.sort((a, b) => new Date(b.date) - new Date(a.date) || b.id - a.id);
+    filtered.sort((a, b) => new Date(b.date) - new Date(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
 
     if (filtered.length === 0) {
       tbody.innerHTML = `<tr><td colspan="6" class="empty-msg">कुनै रेकर्ड छैन।</td></tr>`;
@@ -636,13 +760,13 @@
           ${t.type === 'income' ? '+' : '-'} ${formatMoney(t.amount)}
         </td>
         <td>
-          <button class="delete-btn" onclick="deleteEntry(${t.id})" title="Delete">✕</button>
+          <button class="delete-btn" onclick="deleteEntry('${t.docId}')" title="Delete">✕</button>
         </td>
       </tr>
     `).join('');
   }
 
-  function exportCSV() {
+  document.getElementById('exportBtn').addEventListener('click', () => {
     if (transactions.length === 0) {
       alert('Export गर्नको लागि कुनै डेटा छैन।');
       return;
@@ -658,11 +782,9 @@
     a.href = url;
     a.download = `Finance_Report_${document.getElementById('monthFilter').value}.csv`;
     a.click();
-  }
+  });
 
-  // Initial Load
   updateCategorySuggestions();
-  renderApp();
 </script>
 
 </body>
