@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Daily Finance Tracker - Shared</title>
+  <title>Daily Finance Tracker</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: #f4f6f8; color: #222; max-width: 520px; margin: 20px auto; padding: 15px; }
@@ -39,7 +39,7 @@
   <!-- Login Screen -->
   <div id="login-screen" class="card">
     <h2>Daily Finance Tracker</h2>
-    <p style="color:#666; font-size:14px;">डेटा हेर्न र सेभ गर्न कुनै पनि Google खाताबाट लगइन गर्नुहोस्।</p>
+    <p style="color:#666; font-size:14px;">आफ्नो व्यक्तिगत आम्दानी र खर्च हेर्न Google खाताबाट लगइन गर्नुहोस्।</p>
     <button class="btn-google" id="login-btn">Sign in with Google</button>
   </div>
 
@@ -72,7 +72,7 @@
 
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong>Shared Transactions</strong>
+        <strong>My Transactions</strong>
         <button class="btn-small btn-export" id="export-btn">Export CSV</button>
       </div>
       <div id="list"><p style="text-align:center;color:#888;font-size:14px;">लोड हुँदैछ...</p></div>
@@ -116,7 +116,7 @@
         document.getElementById('user-display').innerText = user.email;
         document.getElementById('login-screen').style.display = 'none';
         document.getElementById('app-screen').style.display = 'block';
-        listenToSharedTransactions();
+        listenToUserTransactions(user.uid);
       } else {
         currentUser = null;
         if (unsubscribeSnapshot) unsubscribeSnapshot();
@@ -125,8 +125,8 @@
       }
     });
 
-    function listenToSharedTransactions() {
-      const q = query(collection(db, "shared_finance"), orderBy("createdAt", "desc"));
+    function listenToUserTransactions(uid) {
+      const q = query(collection(db, "users", uid, "transactions"), orderBy("createdAt", "desc"));
       unsubscribeSnapshot = onSnapshot(q, (snapshot) => {
         const list = document.getElementById('list');
         list.innerHTML = '';
@@ -144,7 +144,7 @@
           item.innerHTML = `
             <div class="tx-info">
               <strong>${tx.title}</strong>
-              <small>${tx.date} ${tx.addedBy ? '• ' + tx.addedBy : ''}</small>
+              <small>${tx.date}</small>
             </div>
             <div class="tx-right">
               <strong class="${tx.type === 'income' ? 'inc' : 'exp'}">
@@ -153,7 +153,7 @@
               <button class="del-btn">X</button>
             </div>`;
           item.querySelector('.del-btn').onclick = () => {
-            if (confirm('यो रेकर्ड हटाउने हो?')) deleteDoc(doc(db, "shared_finance", tx.id));
+            if (confirm('यो रेकर्ड हटाउने हो?')) deleteDoc(doc(db, "users", uid, "transactions", tx.id));
           };
           list.appendChild(item);
         });
@@ -184,26 +184,29 @@
       document.getElementById('title').value = '';
       document.getElementById('amount').value = '';
 
-      await addDoc(collection(db, "shared_finance"), {
-        type,
-        title,
-        amount,
-        date,
-        addedBy: currentUser.email.split('@')[0],
-        createdAt: Date.now()
-      });
+      try {
+        await addDoc(collection(db, "users", currentUser.uid, "transactions"), {
+          type,
+          title,
+          amount,
+          date,
+          createdAt: Date.now()
+        });
+      } catch (err) {
+        alert("Save Error: " + err.message);
+      }
     };
 
     document.getElementById('export-btn').onclick = () => {
       if (currentTransactions.length === 0) return alert('डाउनलोड गर्न कुनै डेटा छैन।');
-      let csv = 'Date,Type,Description,Amount (Rs),Added By\n';
+      let csv = 'Date,Type,Description,Amount (Rs)\n';
       currentTransactions.forEach(t => {
-        csv += `${t.date},${t.type},"${t.title}",${t.amount},${t.addedBy || ''}\n`;
+        csv += `${t.date},${t.type},"${t.title}",${t.amount}\n`;
       });
       const blob = new Blob([csv], { type: 'text/csv' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'Shared_Finance_Report.csv';
+      a.download = `${currentUser.email.split('@')[0]}_Finance_Report.csv`;
       a.click();
     };
   </script>
