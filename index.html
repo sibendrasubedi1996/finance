@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Daily Finance Tracker - Sibendra</title>
+  <title>Daily Finance Tracker - Shared</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: #f4f6f8; color: #222; max-width: 520px; margin: 20px auto; padding: 15px; }
     .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
     .topbar h2 { margin: 0; font-size: 20px; }
+    .user-email { font-size: 12px; color: #666; }
     .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
     .box { background: #fff; padding: 12px; border-radius: 10px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
     .box small { color: #666; font-size: 12px; display: block; }
@@ -38,14 +39,17 @@
   <!-- Login Screen -->
   <div id="login-screen" class="card">
     <h2>Daily Finance Tracker</h2>
-    <p style="color:#666; font-size:14px;">सबै डिभाइसमा डेटा सिङ्क गर्न आफ्नो Google खाताबाट लगइन गर्नुहोस्।</p>
+    <p style="color:#666; font-size:14px;">डेटा हेर्न र सेभ गर्न कुनै पनि Google खाताबाट लगइन गर्नुहोस्।</p>
     <button class="btn-google" id="login-btn">Sign in with Google</button>
   </div>
 
   <!-- Main App Screen -->
   <div id="app-screen">
     <div class="topbar">
-      <h2>Finance Tracker</h2>
+      <div>
+        <h2>Finance Tracker</h2>
+        <span class="user-email" id="user-display"></span>
+      </div>
       <button class="btn-small" id="logout-btn">Logout</button>
     </div>
 
@@ -68,7 +72,7 @@
 
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong>Synced Transactions</strong>
+        <strong>Shared Transactions</strong>
         <button class="btn-small btn-export" id="export-btn">Export CSV</button>
       </div>
       <div id="list"><p style="text-align:center;color:#888;font-size:14px;">लोड हुँदैछ...</p></div>
@@ -80,24 +84,19 @@
     import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-
-// Your web app's Firebase configuration
-const firebaseConfig = {
-  apiKey: "AIzaSyAjqHIzZIcq7UgIsHHxOIJKQ9kBLdDXqvg",
-  authDomain: "sibendra-finance.firebaseapp.com",
-  projectId: "sibendra-finance",
-  storageBucket: "sibendra-finance.firebasestorage.app",
-  messagingSenderId: "353051585557",
-  appId: "1:353051585557:web:c349501b6ff91421d4321c"
-};
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
+    const firebaseConfig = {
+      apiKey: "AIzaSyAjqHIzZIcq7UgIsHHxOIJKQ9kBLdDXqvg",
+      authDomain: "sibendra-finance.firebaseapp.com",
+      projectId: "sibendra-finance",
+      storageBucket: "sibendra-finance.firebasestorage.app",
+      messagingSenderId: "353051585557",
+      appId: "1:353051585557:web:c349501b6ff91421d4321c"
+    };
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
-    enableIndexedDbPersistence(db).catch(() => {}); // इन्टरनेट नहुँदा पनि अफलाइन चल्नका लागि
+    enableIndexedDbPersistence(db).catch(() => {});
 
     let currentUser = null;
     let currentTransactions = [];
@@ -114,9 +113,10 @@ const app = initializeApp(firebaseConfig);
     onAuthStateChanged(auth, (user) => {
       if (user) {
         currentUser = user;
+        document.getElementById('user-display').innerText = user.email;
         document.getElementById('login-screen').style.display = 'none';
         document.getElementById('app-screen').style.display = 'block';
-        listenToTransactions(user.uid);
+        listenToSharedTransactions();
       } else {
         currentUser = null;
         if (unsubscribeSnapshot) unsubscribeSnapshot();
@@ -125,8 +125,8 @@ const app = initializeApp(firebaseConfig);
       }
     });
 
-    function listenToTransactions(uid) {
-      const q = query(collection(db, "users", uid, "transactions"), orderBy("createdAt", "desc"));
+    function listenToSharedTransactions() {
+      const q = query(collection(db, "shared_finance"), orderBy("createdAt", "desc"));
       unsubscribeSnapshot = onSnapshot(q, (snapshot) => {
         const list = document.getElementById('list');
         list.innerHTML = '';
@@ -144,7 +144,7 @@ const app = initializeApp(firebaseConfig);
           item.innerHTML = `
             <div class="tx-info">
               <strong>${tx.title}</strong>
-              <small>${tx.date}</small>
+              <small>${tx.date} ${tx.addedBy ? '• ' + tx.addedBy : ''}</small>
             </div>
             <div class="tx-right">
               <strong class="${tx.type === 'income' ? 'inc' : 'exp'}">
@@ -153,7 +153,7 @@ const app = initializeApp(firebaseConfig);
               <button class="del-btn">X</button>
             </div>`;
           item.querySelector('.del-btn').onclick = () => {
-            if (confirm('यो रेकर्ड हटाउने हो?')) deleteDoc(doc(db, "users", uid, "transactions", tx.id));
+            if (confirm('यो रेकर्ड हटाउने हो?')) deleteDoc(doc(db, "shared_finance", tx.id));
           };
           list.appendChild(item);
         });
@@ -164,6 +164,8 @@ const app = initializeApp(firebaseConfig);
         document.getElementById('total-inc').innerText = 'Rs. ' + inc.toLocaleString();
         document.getElementById('total-exp').innerText = 'Rs. ' + exp.toLocaleString();
         document.getElementById('total-bal').innerText = 'Rs. ' + (inc - exp).toLocaleString();
+      }, (error) => {
+        alert("Database Permission Error: " + error.message);
       });
     }
 
@@ -182,23 +184,15 @@ const app = initializeApp(firebaseConfig);
       document.getElementById('title').value = '';
       document.getElementById('amount').value = '';
 
-      await addDoc(collection(db, "users", currentUser.uid, "transactions"), {
-        type, title, amount, date, createdAt: Date.now()
+      await addDoc(collection(db, "shared_finance"), {
+        type,
+        title,
+        amount,
+        date,
+        addedBy: currentUser.email.split('@')[0],
+        createdAt: Date.now()
       });
     };
 
     document.getElementById('export-btn').onclick = () => {
-      if (currentTransactions.length === 0) return alert('डाउनलोड गर्न कुनै डेटा छैन।');
-      let csv = 'Date,Type,Description,Amount (Rs)\n';
-      currentTransactions.forEach(t => {
-        csv += `${t.date},${t.type},"${t.title}",${t.amount}\n`;
-      });
-      const blob = new Blob([csv], { type: 'text/csv' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'Synced_Finance_Report.csv';
-      a.click();
-    };
-  </script>
-</body>
-</html>
+      if (currentTransactions.length === 0
