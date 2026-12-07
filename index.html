@@ -102,7 +102,7 @@
           </div>
           <div>
             <h2 class="text-base font-extrabold text-slate-900 group-hover:text-blue-600 transition">My Bank Balance</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Monthly bank balances, deposits, withdrawals & transfers</p>
+            <p class="text-xs text-slate-500 mt-0.5">Monthly bank balances in Rs, USD, EUR & CAD</p>
           </div>
         </div>
         <span class="text-slate-400 group-hover:text-slate-900 font-bold text-lg">→</span>
@@ -129,7 +129,7 @@
   <!-- ==================== 2. MY BANK BALANCE VIEW ==================== -->
   <div id="bankAppView" class="hidden">
     <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-3 py-2.5">
-      <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+      <div class="max-w-3xl mx-auto flex items-center justify-between gap-2 flex-wrap">
         <div class="flex items-center gap-2">
           <button type="button" onclick="goHome()" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center gap-1" title="Back to Home">
             ← Home
@@ -145,40 +145,54 @@
             </svg>
           </button>
         </div>
-        <div class="flex items-center gap-1">
-          <button onclick="bankChangeMonth(-1)" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">◀</button>
-          <input type="month" id="bankMonthPicker" onchange="bankSwitchMonth(this.value)" class="bg-slate-100 border border-slate-200 rounded-lg px-1.5 py-1 text-xs font-semibold text-slate-800" />
-          <button onclick="bankChangeMonth(1)" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">▶</button>
+
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <!-- Currency Filter Bar -->
+          <div class="flex bg-slate-100 border border-slate-200 rounded-lg p-0.5" id="bankCurrencyFilterBar">
+            <button type="button" onclick="bankSetCurrencyFilter('ALL')" class="bank-curr-pill px-2 py-0.5 text-[11px] font-bold rounded-md bg-white text-slate-900 shadow-xs" data-curr="ALL">All</button>
+            <button type="button" onclick="bankSetCurrencyFilter('Rs')" class="bank-curr-pill px-2 py-0.5 text-[11px] font-bold rounded-md text-slate-500" data-curr="Rs">Rs</button>
+            <button type="button" onclick="bankSetCurrencyFilter('USD')" class="bank-curr-pill px-2 py-0.5 text-[11px] font-bold rounded-md text-slate-500" data-curr="USD">USD</button>
+            <button type="button" onclick="bankSetCurrencyFilter('EUR')" class="bank-curr-pill px-2 py-0.5 text-[11px] font-bold rounded-md text-slate-500" data-curr="EUR">EUR</button>
+            <button type="button" onclick="bankSetCurrencyFilter('CAD')" class="bank-curr-pill px-2 py-0.5 text-[11px] font-bold rounded-md text-slate-500" data-curr="CAD">CAD</button>
+          </div>
+
+          <div class="flex items-center gap-1">
+            <button onclick="bankChangeMonth(-1)" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">◀</button>
+            <input type="month" id="bankMonthPicker" onchange="bankSwitchMonth(this.value)" class="bg-slate-100 border border-slate-200 rounded-lg px-1.5 py-1 text-xs font-semibold text-slate-800" />
+            <button onclick="bankChangeMonth(1)" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">▶</button>
+          </div>
         </div>
       </div>
     </header>
 
     <main class="max-w-3xl mx-auto px-3 pt-3 space-y-3">
+      <!-- 4-Card Multi-Currency Hero Summary -->
       <section class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <div class="bg-slate-900 text-white rounded-xl p-2.5 shadow-sm">
+        <div class="bg-slate-900 text-white rounded-xl p-2.5 shadow-sm flex flex-col justify-between">
           <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Total Balance</div>
-          <div id="bankHeroTotal" class="text-sm sm:text-base font-extrabold mt-0.5 break-all">Rs •••••</div>
+          <div id="bankHeroTotal" class="mt-1 space-y-0.5 num"></div>
         </div>
 
-        <div id="bankHeroNetCard" class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 transition-colors">
+        <div id="bankHeroNetCard" class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 transition-colors flex flex-col justify-between">
           <div class="flex items-center justify-between gap-1">
             <span class="text-[10px] uppercase tracking-wider text-slate-600 font-bold">This Month</span>
-            <span id="bankHeroNetBadge" class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-200/70 text-emerald-800">+ SURPLUS</span>
+            <span id="bankHeroNetBadge" class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-200/70 text-emerald-800">NET</span>
           </div>
-          <div id="bankHeroNet" class="text-sm sm:text-base font-extrabold text-emerald-700 mt-0.5 break-all">+ Rs •••••</div>
+          <div id="bankHeroNet" class="mt-1 space-y-0.5 num"></div>
         </div>
 
-        <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5">
+        <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5 flex flex-col justify-between">
           <div class="text-[10px] uppercase tracking-wider text-emerald-700 font-semibold">+ Deposit</div>
-          <div id="bankHeroDeposit" class="text-sm sm:text-base font-extrabold text-emerald-700 mt-0.5 break-all">Rs •••••</div>
+          <div id="bankHeroDeposit" class="mt-1 space-y-0.5 num"></div>
         </div>
 
-        <div class="bg-rose-50/70 border border-rose-200 rounded-xl p-2.5">
+        <div class="bg-rose-50/70 border border-rose-200 rounded-xl p-2.5 flex flex-col justify-between">
           <div class="text-[10px] uppercase tracking-wider text-rose-700 font-semibold">− Withdraw</div>
-          <div id="bankHeroWithdraw" class="text-sm sm:text-base font-extrabold text-rose-700 mt-0.5 break-all">Rs •••••</div>
+          <div id="bankHeroWithdraw" class="mt-1 space-y-0.5 num"></div>
         </div>
       </section>
 
+      <!-- Banks / Wallets Tiles -->
       <section class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm">
         <div class="flex items-center justify-between mb-2">
           <div class="flex items-center gap-2">
@@ -197,6 +211,7 @@
         <div id="bankTilesGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
       </section>
 
+      <!-- Quick Entry Form -->
       <section class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2.5">
         <form id="bankTxForm" onsubmit="bankAddTransaction(event)" class="space-y-2.5">
           <div class="grid grid-cols-2 gap-2">
@@ -209,25 +224,25 @@
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Amount (Rs)</label>
-              <input type="number" id="bankTxAmount" step="any" min="1" placeholder="0" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm font-extrabold text-slate-900 focus:outline-none focus:border-slate-900" />
+              <label id="bankTxAmountLabel" class="block text-[11px] font-semibold text-slate-500 mb-1">Amount (Rs)</label>
+              <input type="number" id="bankTxAmount" step="any" min="0.01" placeholder="0" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm font-extrabold text-slate-900 focus:outline-none focus:border-slate-900" />
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-2">
             <div id="bankFromBankWrapper" class="col-span-2">
               <label id="bankFromBankLabel" class="block text-[11px] font-semibold text-slate-500 mb-1">Bank / Account</label>
-              <select id="bankTxBank" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:border-slate-900"></select>
+              <select id="bankTxBank" onchange="bankOnFromBankChange()" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:border-slate-900"></select>
             </div>
 
             <div id="bankToBankWrapper" class="hidden">
-              <label class="block text-[11px] font-semibold text-slate-500 mb-1">To Bank</label>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">To Bank (Same Currency)</label>
               <select id="bankTxToBank" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:border-slate-900"></select>
             </div>
 
             <div id="bankFeeWrapper" class="hidden col-span-2">
-              <label class="block text-[11px] font-semibold text-amber-700 mb-1">Transfer Fee / Extra Charge (Rs) <span class="text-slate-400 font-normal">(Optional)</span></label>
-              <input type="number" id="bankTxFee" step="any" min="0" placeholder="0 (e.g. 10)" class="w-full bg-amber-50/60 border border-amber-200 rounded-xl px-2.5 py-1.5 text-sm font-bold text-slate-900 focus:outline-none focus:border-amber-500" />
+              <label id="bankTxFeeLabel" class="block text-[11px] font-semibold text-amber-700 mb-1">Transfer Fee / Extra Charge <span class="text-slate-400 font-normal">(Optional)</span></label>
+              <input type="number" id="bankTxFee" step="any" min="0" placeholder="0" class="w-full bg-amber-50/60 border border-amber-200 rounded-xl px-2.5 py-1.5 text-sm font-bold text-slate-900 focus:outline-none focus:border-amber-500" />
             </div>
           </div>
 
@@ -255,6 +270,7 @@
         </form>
       </section>
 
+      <!-- Transaction History -->
       <section class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Transactions (<span id="bankTxCount">0</span>)</h2>
@@ -268,7 +284,7 @@
     </main>
   </div>
 
-  <!-- Add / Edit Bank Modal -->
+  <!-- Add / Edit Bank Modal (With Currency Selection) -->
   <div id="bankModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-4 space-y-3 shadow-xl">
       <div class="flex items-center justify-between">
@@ -277,24 +293,35 @@
       </div>
 
       <div id="bankPresetRow" class="flex flex-wrap gap-1.5">
-        <button type="button" onclick="bankFillPreset('Nabil Bank', '#dc2626')" class="text-[11px] px-2 py-1 rounded-md bg-red-50 text-red-700 font-semibold">Nabil</button>
-        <button type="button" onclick="bankFillPreset('NIC Asia', '#e11d48')" class="text-[11px] px-2 py-1 rounded-md bg-rose-50 text-rose-700 font-semibold">NIC Asia</button>
-        <button type="button" onclick="bankFillPreset('Global IME', '#2563eb')" class="text-[11px] px-2 py-1 rounded-md bg-blue-50 text-blue-700 font-semibold">Global IME</button>
-        <button type="button" onclick="bankFillPreset('Siddhartha', '#d97706')" class="text-[11px] px-2 py-1 rounded-md bg-amber-50 text-amber-700 font-semibold">Siddhartha</button>
-        <button type="button" onclick="bankFillPreset('eSewa', '#16a34a')" class="text-[11px] px-2 py-1 rounded-md bg-green-50 text-green-700 font-semibold">eSewa</button>
-        <button type="button" onclick="bankFillPreset('Khalti', '#7c3aed')" class="text-[11px] px-2 py-1 rounded-md bg-purple-50 text-purple-700 font-semibold">Khalti</button>
-        <button type="button" onclick="bankFillPreset('Cash', '#0f172a')" class="text-[11px] px-2 py-1 rounded-md bg-slate-100 text-slate-800 font-semibold">Cash</button>
+        <button type="button" onclick="bankFillPreset('Nabil Bank', '#dc2626', 'Rs')" class="text-[11px] px-2 py-1 rounded-md bg-red-50 text-red-700 font-semibold">Nabil (Rs)</button>
+        <button type="button" onclick="bankFillPreset('NIC Asia', '#e11d48', 'Rs')" class="text-[11px] px-2 py-1 rounded-md bg-rose-50 text-rose-700 font-semibold">NIC Asia (Rs)</button>
+        <button type="button" onclick="bankFillPreset('Global IME', '#2563eb', 'Rs')" class="text-[11px] px-2 py-1 rounded-md bg-blue-50 text-blue-700 font-semibold">Global IME (Rs)</button>
+        <button type="button" onclick="bankFillPreset('eSewa', '#16a34a', 'Rs')" class="text-[11px] px-2 py-1 rounded-md bg-green-50 text-green-700 font-semibold">eSewa (Rs)</button>
+        <button type="button" onclick="bankFillPreset('USD Account', '#0284c7', 'USD')" class="text-[11px] px-2 py-1 rounded-md bg-sky-50 text-sky-700 font-semibold">USD ($)</button>
+        <button type="button" onclick="bankFillPreset('EUR Account', '#4f46e5', 'EUR')" class="text-[11px] px-2 py-1 rounded-md bg-indigo-50 text-indigo-700 font-semibold">EUR (€)</button>
+        <button type="button" onclick="bankFillPreset('CAD Account', '#dc2626', 'CAD')" class="text-[11px] px-2 py-1 rounded-md bg-red-50 text-red-800 font-semibold">CAD (C$)</button>
       </div>
 
       <form onsubmit="bankSaveBank(event)" class="space-y-3">
         <input type="hidden" id="bankEditBankId" />
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Bank / Wallet Name</label>
-          <input type="text" id="bankNameInput" required placeholder="e.g. Nabil Bank" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold" />
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Bank / Wallet Name</label>
+            <input type="text" id="bankNameInput" required placeholder="e.g. Nabil USD" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Currency</label>
+            <select id="bankCurrencyInput" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-sm font-extrabold text-slate-800">
+              <option value="Rs">Rs</option>
+              <option value="USD">USD ($)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="CAD">CAD (C$)</option>
+            </select>
+          </div>
         </div>
         <div class="grid grid-cols-3 gap-2">
           <div class="col-span-2">
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Opening Balance (Rs)</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Opening Balance</label>
             <input type="number" id="bankOpeningInput" step="any" value="0" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold" />
           </div>
           <div>
@@ -330,22 +357,22 @@
             </select>
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Amount (Rs)</label>
-            <input type="number" id="bankEditTxAmount" step="any" min="1" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-extrabold text-slate-900" />
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Amount</label>
+            <input type="number" id="bankEditTxAmount" step="any" min="0.01" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-extrabold text-slate-900" />
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-2">
           <div id="bankEditFromBankWrap" class="col-span-2">
             <label id="bankEditFromBankLabel" class="block text-[11px] font-semibold text-slate-500 mb-1">Bank / Account</label>
-            <select id="bankEditTxBank" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-800"></select>
+            <select id="bankEditTxBank" onchange="bankSyncEditToBankOptions()" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-800"></select>
           </div>
           <div id="bankEditToBankWrap" class="hidden">
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">To Bank</label>
             <select id="bankEditTxToBank" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-800"></select>
           </div>
           <div id="bankEditFeeWrap" class="hidden col-span-2">
-            <label class="block text-[11px] font-semibold text-amber-700 mb-1">Transfer Fee (Rs)</label>
+            <label class="block text-[11px] font-semibold text-amber-700 mb-1">Transfer Fee</label>
             <input type="number" id="bankEditTxFee" step="any" min="0" placeholder="0" class="w-full bg-amber-50/60 border border-amber-200 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-900" />
           </div>
         </div>
@@ -687,19 +714,31 @@
       }[m]));
     }
 
-    // ==================== APP 1: MY BANK BALANCE ====================
+    // ==================== APP 1: MY BANK BALANCE (MULTI-CURRENCY) ====================
+    const BANK_CURRENCIES = ['Rs', 'USD', 'EUR', 'CAD'];
+    const BANK_CURR_SYMBOLS = { Rs: 'Rs', USD: '$', EUR: '€', CAD: 'C$' };
+
     let bankState = {
       banks: [
-        { id: 'b1', name: 'Nabil Bank', color: '#dc2626' },
-        { id: 'b2', name: 'eSewa', color: '#16a34a' },
-        { id: 'b3', name: 'Cash', color: '#0f172a' }
+        { id: 'b1', name: 'Nabil Bank', color: '#dc2626', currency: 'Rs' },
+        { id: 'b2', name: 'eSewa', color: '#16a34a', currency: 'Rs' },
+        { id: 'b3', name: 'Cash', color: '#0f172a', currency: 'Rs' }
       ],
       months: {}
     };
     let bankCurrentMonth = new Date().toISOString().slice(0, 7);
     let bankSelectedFilter = 'ALL';
+    let bankCurrencyFilter = 'ALL';
     let bankTxType = 'withdraw';
     let bankShowAmounts = false;
+
+    function getBankCurr(bankObj) {
+      return (bankObj && bankObj.currency) ? bankObj.currency : 'Rs';
+    }
+
+    function getCurrSymbol(currCode) {
+      return BANK_CURR_SYMBOLS[currCode] || currCode || 'Rs';
+    }
 
     function bankSaveState() {
       saveAllToCloud();
@@ -719,17 +758,43 @@
       bankRender();
     };
 
-    function bankFormatRs(num) {
+    window.bankSetCurrencyFilter = function(curr) {
+      bankCurrencyFilter = curr;
+      document.querySelectorAll('.bank-curr-pill').forEach(btn => {
+        const active = btn.dataset.curr === curr;
+        btn.className = active
+          ? 'bank-curr-pill px-2 py-0.5 text-[11px] font-bold rounded-md bg-white text-slate-900 shadow-xs'
+          : 'bank-curr-pill px-2 py-0.5 text-[11px] font-bold rounded-md text-slate-500';
+      });
+      if (bankSelectedFilter !== 'ALL') {
+        const b = bankState.banks.find(x => x.id === bankSelectedFilter);
+        if (b && curr !== 'ALL' && getBankCurr(b) !== curr) {
+          bankSelectedFilter = 'ALL';
+        }
+      }
+      bankRender();
+    };
+
+    function bankFormatMoney(num, currCode = 'Rs') {
+      const sym = getCurrSymbol(currCode);
       const n = Number(num) || 0;
       const neg = n < 0 ? '-' : '';
-      if (!bankShowAmounts) return `${neg}Rs •••••`;
+      if (!bankShowAmounts) return `${neg}${sym} •••••`;
+
       const abs = Math.abs(Math.round(n * 100) / 100);
       const [intPart, decPart] = abs.toString().split('.');
-      let lastThree = intPart.slice(-3);
-      let other = intPart.slice(0, -3);
-      if (other !== '') lastThree = ',' + lastThree;
-      const formatted = other.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + lastThree;
-      return `${neg}Rs ${formatted}${decPart ? '.' + decPart : ''}`;
+      let formatted = '';
+
+      if (currCode === 'Rs') {
+        let lastThree = intPart.slice(-3);
+        let other = intPart.slice(0, -3);
+        if (other !== '') lastThree = ',' + lastThree;
+        formatted = other.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + lastThree;
+      } else {
+        formatted = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      }
+
+      return `${neg}${sym} ${formatted}${decPart ? '.' + decPart : ''}`;
     }
 
     function bankGetStats(monthKey) {
@@ -737,7 +802,7 @@
       const stats = {};
       bankState.banks.forEach(b => {
         const opening = Number(mData.openings[b.id]) || 0;
-        stats[b.id] = { opening, deposit: 0, withdraw: 0, closing: opening };
+        stats[b.id] = { opening, deposit: 0, withdraw: 0, closing: opening, currency: getBankCurr(b) };
       });
 
       mData.transactions.forEach(tx => {
@@ -767,53 +832,74 @@
       const mData = bankEnsureMonth(bankCurrentMonth);
       const stats = bankGetStats(bankCurrentMonth);
 
-      let totalClosing = 0, totalDeposit = 0, totalWithdraw = 0;
-      Object.values(stats).forEach(s => {
-        totalClosing += s.closing;
-        totalDeposit += s.deposit;
-        totalWithdraw += s.withdraw;
+      // Group totals per currency
+      const totalsByCurr = {};
+      BANK_CURRENCIES.forEach(c => {
+        totalsByCurr[c] = { closing: 0, deposit: 0, withdraw: 0, hasBank: false };
       });
 
-      const monthNet = totalDeposit - totalWithdraw;
+      bankState.banks.forEach(b => {
+        const c = getBankCurr(b);
+        if (!totalsByCurr[c]) totalsByCurr[c] = { closing: 0, deposit: 0, withdraw: 0, hasBank: false };
+        totalsByCurr[c].hasBank = true;
+        if (stats[b.id]) {
+          totalsByCurr[c].closing += stats[b.id].closing;
+          totalsByCurr[c].deposit += stats[b.id].deposit;
+          totalsByCurr[c].withdraw += stats[b.id].withdraw;
+        }
+      });
 
-      document.getElementById('bankHeroTotal').textContent = bankFormatRs(totalClosing);
-      document.getElementById('bankHeroDeposit').textContent = bankFormatRs(totalDeposit);
-      document.getElementById('bankHeroWithdraw').textContent = bankFormatRs(totalWithdraw);
+      let activeCurrencies = bankCurrencyFilter === 'ALL'
+        ? BANK_CURRENCIES.filter(c => totalsByCurr[c].hasBank || totalsByCurr[c].closing !== 0 || totalsByCurr[c].deposit !== 0 || totalsByCurr[c].withdraw !== 0)
+        : [bankCurrencyFilter];
 
-      const netCard = document.getElementById('bankHeroNetCard');
-      const netBadge = document.getElementById('bankHeroNetBadge');
-      const netVal = document.getElementById('bankHeroNet');
+      if (activeCurrencies.length === 0) activeCurrencies = ['Rs'];
 
-      if (monthNet >= 0) {
-        netCard.className = 'bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 transition-colors';
-        netBadge.className = 'text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-200/80 text-emerald-800';
-        netBadge.textContent = '+ SURPLUS';
-        netVal.className = 'text-sm sm:text-base font-extrabold text-emerald-700 mt-0.5 break-all';
-        netVal.textContent = `+ ${bankFormatRs(monthNet)}`;
-      } else {
-        netCard.className = 'bg-rose-50 border border-rose-200 rounded-xl p-2.5 transition-colors';
-        netBadge.className = 'text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-rose-200/80 text-rose-800';
-        netBadge.textContent = '− DEFICIT';
-        netVal.className = 'text-sm sm:text-base font-extrabold text-rose-700 mt-0.5 break-all';
-        netVal.textContent = `− ${bankFormatRs(Math.abs(monthNet))}`;
-      }
+      // Render Multi-Currency Hero Cards
+      document.getElementById('bankHeroTotal').innerHTML = activeCurrencies.map(c =>
+        `<div class="text-xs sm:text-sm font-extrabold leading-tight break-all">${bankFormatMoney(totalsByCurr[c].closing, c)}</div>`
+      ).join('');
 
+      document.getElementById('bankHeroDeposit').innerHTML = activeCurrencies.map(c =>
+        `<div class="text-xs sm:text-sm font-extrabold text-emerald-700 leading-tight break-all">${bankFormatMoney(totalsByCurr[c].deposit, c)}</div>`
+      ).join('');
+
+      document.getElementById('bankHeroWithdraw').innerHTML = activeCurrencies.map(c =>
+        `<div class="text-xs sm:text-sm font-extrabold text-rose-700 leading-tight break-all">${bankFormatMoney(totalsByCurr[c].withdraw, c)}</div>`
+      ).join('');
+
+      document.getElementById('bankHeroNet').innerHTML = activeCurrencies.map(c => {
+        const net = totalsByCurr[c].deposit - totalsByCurr[c].withdraw;
+        const isPos = net >= 0;
+        const cls = isPos ? 'text-emerald-700' : 'text-rose-700';
+        const sign = isPos ? '+' : '−';
+        return `<div class="text-xs sm:text-sm font-extrabold ${cls} leading-tight break-all">${sign} ${bankFormatMoney(Math.abs(net), c)}</div>`;
+      }).join('');
+
+      // Render Bank Tiles
       const grid = document.getElementById('bankTilesGrid');
       grid.innerHTML = '';
-      if (bankState.banks.length === 0) {
-        grid.innerHTML = `<div class="col-span-full text-center py-4 text-xs text-slate-400">No banks added yet. Click "+ Add Bank" above.</div>`;
+      const visibleBanks = bankState.banks.filter(b => bankCurrencyFilter === 'ALL' || getBankCurr(b) === bankCurrencyFilter);
+
+      if (visibleBanks.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-4 text-xs text-slate-400">No banks found for this filter. Click "+ Add Bank" above.</div>`;
       } else {
-        bankState.banks.forEach(bank => {
+        visibleBanks.forEach(bank => {
+          const bCurr = getBankCurr(bank);
           const s = stats[bank.id] || { opening: 0, closing: 0 };
           const bankNet = s.closing - s.opening;
           const isPlus = bankNet >= 0;
           const isSelected = bankSelectedFilter === bank.id;
 
           const netSign = isPlus ? '+' : '−';
-          const netText = `${netSign} ${bankFormatRs(Math.abs(bankNet))}`;
+          const netText = `${netSign} ${bankFormatMoney(Math.abs(bankNet), bCurr)}`;
           const netBadgeClass = isSelected
             ? (isPlus ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300')
             : (isPlus ? 'bg-emerald-100/90 text-emerald-700' : 'bg-rose-100/90 text-rose-700');
+
+          const currBadgeClass = isSelected
+            ? 'bg-slate-700 text-slate-200'
+            : 'bg-slate-200/80 text-slate-700';
 
           const tile = document.createElement('div');
           tile.className = `relative rounded-xl border p-2.5 cursor-pointer transition select-none flex flex-col justify-between ${
@@ -828,13 +914,16 @@
                   <span class="w-2 h-2 rounded-full shrink-0" style="background:${bank.color}"></span>
                   <span class="text-xs font-bold truncate">${escapeHtml(bank.name)}</span>
                 </div>
-                <button type="button" onclick="event.stopPropagation(); bankOpenEditBankModal('${bank.id}')" class="px-1 rounded text-xs font-bold shrink-0 ${isSelected ? 'text-slate-300 hover:text-white' : 'text-slate-400 hover:text-slate-800'}" title="Edit / Delete">⋮</button>
+                <div class="flex items-center gap-0.5 shrink-0">
+                  <span class="text-[9px] font-extrabold px-1 py-0.5 rounded ${currBadgeClass}">${escapeHtml(bCurr)}</span>
+                  <button type="button" onclick="event.stopPropagation(); bankOpenEditBankModal('${bank.id}')" class="px-1 rounded text-xs font-bold ${isSelected ? 'text-slate-300 hover:text-white' : 'text-slate-400 hover:text-slate-800'}" title="Edit / Delete">⋮</button>
+                </div>
               </div>
-              <div class="text-sm font-extrabold mt-1 break-all">${bankFormatRs(s.closing)}</div>
+              <div class="text-sm font-extrabold mt-1 break-all">${bankFormatMoney(s.closing, bCurr)}</div>
             </div>
             <div class="mt-1.5 pt-1.5 border-t ${isSelected ? 'border-slate-700/80' : 'border-slate-200/80'} space-y-1">
               <div class="text-[10px] leading-tight ${isSelected ? 'text-slate-300' : 'text-slate-500'}">
-                Open: <span class="font-semibold">${bankFormatRs(s.opening)}</span>
+                Open: <span class="font-semibold">${bankFormatMoney(s.opening, bCurr)}</span>
               </div>
               <div>
                 <span class="inline-block text-[10px] font-extrabold px-1.5 py-0.5 rounded leading-tight ${netBadgeClass}">${netText}</span>
@@ -847,27 +936,28 @@
 
       document.getElementById('bankClearFilterBtn').classList.toggle('hidden', bankSelectedFilter === 'ALL');
 
+      // Populate Bank Dropdowns
       const txBank = document.getElementById('bankTxBank');
-      const txToBank = document.getElementById('bankTxToBank');
       const prevFrom = txBank.value;
-      const prevTo = txToBank.value;
       txBank.innerHTML = '';
-      txToBank.innerHTML = '';
-      bankState.banks.forEach(b => {
-        txBank.innerHTML += `<option value="${b.id}">${escapeHtml(b.name)}</option>`;
-        txToBank.innerHTML += `<option value="${b.id}">${escapeHtml(b.name)}</option>`;
+      visibleBanks.forEach(b => {
+        const bCurr = getBankCurr(b);
+        txBank.innerHTML += `<option value="${b.id}">${escapeHtml(b.name)} (${bCurr})</option>`;
       });
-      if (bankState.banks.some(b => b.id === prevFrom)) txBank.value = prevFrom;
-      if (bankState.banks.some(b => b.id === prevTo)) txToBank.value = prevTo;
-      else if (bankState.banks.length > 1) txToBank.selectedIndex = 1;
+      if (visibleBanks.some(b => b.id === prevFrom)) txBank.value = prevFrom;
+      bankOnFromBankChange();
 
+      // Render Filtered Transactions
       const query = document.getElementById('bankSearchInput').value.trim().toLowerCase();
       const bankMap = Object.fromEntries(bankState.banks.map(b => [b.id, b]));
       const filtered = mData.transactions
         .filter(tx => {
+          const fromBank = bankMap[tx.bankId];
+          const txCurr = tx.currency || getBankCurr(fromBank);
+          if (bankCurrencyFilter !== 'ALL' && txCurr !== bankCurrencyFilter) return false;
           if (bankSelectedFilter !== 'ALL' && tx.bankId !== bankSelectedFilter && tx.toBankId !== bankSelectedFilter) return false;
           if (query) {
-            const bName = (bankMap[tx.bankId]?.name || '').toLowerCase();
+            const bName = (fromBank?.name || '').toLowerCase();
             const toName = (bankMap[tx.toBankId]?.name || '').toLowerCase();
             const note = (tx.note || '').toLowerCase();
             return bName.includes(query) || toName.includes(query) || note.includes(query);
@@ -886,8 +976,10 @@
       }
 
       filtered.forEach(tx => {
-        const bName = bankMap[tx.bankId]?.name || 'Deleted Bank';
+        const fromBank = bankMap[tx.bankId];
+        const bName = fromBank?.name || 'Deleted Bank';
         const toName = bankMap[tx.toBankId]?.name || 'Deleted Bank';
+        const txCurr = tx.currency || getBankCurr(fromBank);
         const fee = Number(tx.fee) || 0;
         let badge = '', amtColor = '', sign = '', feeTag = '';
         if (tx.type === 'deposit') {
@@ -903,7 +995,7 @@
           amtColor = 'text-indigo-600';
           sign = '⇄';
           if (fee > 0) {
-            feeTag = `<span class="text-[10px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">Fee: ${bankFormatRs(fee)}</span>`;
+            feeTag = `<span class="text-[10px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">Fee: ${bankFormatMoney(fee, txCurr)}</span>`;
           }
         }
 
@@ -919,13 +1011,38 @@
             <div class="text-[10px] text-slate-400 mt-0.5">${tx.date}</div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <span class="text-xs sm:text-sm font-extrabold ${amtColor}">${sign} ${bankFormatRs(tx.amount)}</span>
+            <span class="text-xs sm:text-sm font-extrabold ${amtColor}">${sign} ${bankFormatMoney(tx.amount, txCurr)}</span>
             <button onclick="bankOpenEditTxModal('${tx.id}')" class="text-slate-400 hover:text-slate-800 text-xs font-bold px-1.5 py-0.5 rounded hover:bg-slate-100" title="Edit">✎</button>
             <button onclick="bankDeleteTx('${tx.id}')" class="text-slate-300 hover:text-rose-600 text-xs font-bold px-1.5 py-0.5 rounded hover:bg-rose-50" title="Delete">✕</button>
           </div>
         `;
         txList.appendChild(row);
       });
+    };
+
+    window.bankOnFromBankChange = function() {
+      const fromId = document.getElementById('bankTxBank').value;
+      const fromBank = bankState.banks.find(b => b.id === fromId);
+      const curr = getBankCurr(fromBank);
+      const sym = getCurrSymbol(curr);
+
+      document.getElementById('bankTxAmountLabel').textContent = `Amount (${curr} / ${sym})`;
+      document.getElementById('bankTxFeeLabel').innerHTML = `Transfer Fee (${sym}) <span class="text-slate-400 font-normal">(Optional)</span>`;
+
+      // Populate To Bank with same-currency banks only
+      const txToBank = document.getElementById('bankTxToBank');
+      const prevTo = txToBank.value;
+      const sameCurrBanks = bankState.banks.filter(b => getBankCurr(b) === curr);
+      txToBank.innerHTML = '';
+      sameCurrBanks.forEach(b => {
+        txToBank.innerHTML += `<option value="${b.id}">${escapeHtml(b.name)} (${curr})</option>`;
+      });
+      if (sameCurrBanks.some(b => b.id === prevTo)) {
+        txToBank.value = prevTo;
+      } else {
+        const other = sameCurrBanks.find(b => b.id !== fromId);
+        if (other) txToBank.value = other.id;
+      }
     };
 
     window.bankSetTxType = function(type) {
@@ -980,9 +1097,20 @@
       const date = document.getElementById('bankTxDate').value;
 
       if (!amount || amount <= 0) return;
-      if (bankTxType === 'transfer' && bankId === toBankId) {
-        alert('Cannot transfer to the same bank.');
-        return;
+
+      const fromBank = bankState.banks.find(b => b.id === bankId);
+      const toBank = bankState.banks.find(b => b.id === toBankId);
+      const txCurrency = getBankCurr(fromBank);
+
+      if (bankTxType === 'transfer') {
+        if (!toBank || bankId === toBankId) {
+          alert('Please select a different destination bank with the same currency.');
+          return;
+        }
+        if (getBankCurr(fromBank) !== getBankCurr(toBank)) {
+          alert('Transfers can only be done between accounts with the same currency.');
+          return;
+        }
       }
 
       const mData = bankEnsureMonth(bankCurrentMonth);
@@ -991,6 +1119,7 @@
         type: bankTxType,
         bankId,
         toBankId: bankTxType === 'transfer' ? toBankId : null,
+        currency: txCurrency,
         amount,
         fee,
         note,
@@ -1018,25 +1147,38 @@
       if (!tx) return;
 
       const editFrom = document.getElementById('bankEditTxBank');
-      const editTo = document.getElementById('bankEditTxToBank');
       editFrom.innerHTML = '';
-      editTo.innerHTML = '';
       bankState.banks.forEach(b => {
-        editFrom.innerHTML += `<option value="${b.id}">${escapeHtml(b.name)}</option>`;
-        editTo.innerHTML += `<option value="${b.id}">${escapeHtml(b.name)}</option>`;
+        editFrom.innerHTML += `<option value="${b.id}">${escapeHtml(b.name)} (${getBankCurr(b)})</option>`;
       });
 
       document.getElementById('bankEditTxId').value = tx.id;
       document.getElementById('bankEditTxType').value = tx.type;
       document.getElementById('bankEditTxAmount').value = tx.amount;
       editFrom.value = tx.bankId;
-      if (tx.toBankId) editTo.value = tx.toBankId;
+      bankSyncEditToBankOptions(tx.toBankId);
       document.getElementById('bankEditTxFee').value = tx.fee || '';
       document.getElementById('bankEditTxNote').value = tx.note || '';
       document.getElementById('bankEditTxDate').value = tx.date;
 
       bankToggleEditTxTypeFields(tx.type);
       document.getElementById('bankEditTxModal').classList.remove('hidden');
+    };
+
+    window.bankSyncEditToBankOptions = function(preferredToId = null) {
+      const fromId = document.getElementById('bankEditTxBank').value;
+      const fromBank = bankState.banks.find(b => b.id === fromId);
+      const curr = getBankCurr(fromBank);
+      const editTo = document.getElementById('bankEditTxToBank');
+      const currentVal = preferredToId || editTo.value;
+
+      editTo.innerHTML = '';
+      bankState.banks
+        .filter(b => getBankCurr(b) === curr)
+        .forEach(b => {
+          editTo.innerHTML += `<option value="${b.id}">${escapeHtml(b.name)} (${curr})</option>`;
+        });
+      if (currentVal) editTo.value = currentVal;
     };
 
     window.bankCloseEditTxModal = function() {
@@ -1074,9 +1216,14 @@
       const date = document.getElementById('bankEditTxDate').value;
 
       if (!amount || amount <= 0) return;
-      if (type === 'transfer' && bankId === toBankId) {
-        alert('Cannot transfer to the same bank.');
-        return;
+      const fromBank = bankState.banks.find(b => b.id === bankId);
+      const toBank = bankState.banks.find(b => b.id === toBankId);
+
+      if (type === 'transfer') {
+        if (!toBank || bankId === toBankId || getBankCurr(fromBank) !== getBankCurr(toBank)) {
+          alert('Cannot transfer to the same bank or a different currency.');
+          return;
+        }
       }
 
       const mData = bankEnsureMonth(bankCurrentMonth);
@@ -1086,6 +1233,7 @@
         tx.amount = amount;
         tx.bankId = bankId;
         tx.toBankId = type === 'transfer' ? toBankId : null;
+        tx.currency = getBankCurr(fromBank);
         tx.fee = fee;
         tx.note = note;
         tx.date = date;
@@ -1100,6 +1248,7 @@
       document.getElementById('bankModalTitle').textContent = 'Add New Bank / Wallet';
       document.getElementById('bankEditBankId').value = '';
       document.getElementById('bankNameInput').value = '';
+      document.getElementById('bankCurrencyInput').value = bankCurrencyFilter !== 'ALL' ? bankCurrencyFilter : 'Rs';
       document.getElementById('bankOpeningInput').value = '0';
       document.getElementById('bankColorInput').value = '#0f172a';
       document.getElementById('bankDeleteBankBtn').classList.add('hidden');
@@ -1114,6 +1263,7 @@
       document.getElementById('bankModalTitle').textContent = 'Edit Bank & Opening Balance';
       document.getElementById('bankEditBankId').value = bank.id;
       document.getElementById('bankNameInput').value = bank.name;
+      document.getElementById('bankCurrencyInput').value = getBankCurr(bank);
       document.getElementById('bankOpeningInput').value = mData.openings[bank.id] || 0;
       document.getElementById('bankColorInput').value = bank.color || '#0f172a';
       document.getElementById('bankDeleteBankBtn').classList.remove('hidden');
@@ -1125,15 +1275,17 @@
       document.getElementById('bankModal').classList.add('hidden');
     };
 
-    window.bankFillPreset = function(name, color) {
+    window.bankFillPreset = function(name, color, curr = 'Rs') {
       document.getElementById('bankNameInput').value = name;
       document.getElementById('bankColorInput').value = color;
+      document.getElementById('bankCurrencyInput').value = curr;
     };
 
     window.bankSaveBank = function(e) {
       e.preventDefault();
       const editId = document.getElementById('bankEditBankId').value;
       const name = document.getElementById('bankNameInput').value.trim();
+      const currency = document.getElementById('bankCurrencyInput').value || 'Rs';
       const opening = parseFloat(document.getElementById('bankOpeningInput').value) || 0;
       const color = document.getElementById('bankColorInput').value;
       if (!name) return;
@@ -1143,12 +1295,13 @@
         const bank = bankState.banks.find(b => b.id === editId);
         if (bank) {
           bank.name = name;
+          bank.currency = currency;
           bank.color = color;
           mData.openings[editId] = opening;
         }
       } else {
         const newId = 'b_' + Date.now();
-        bankState.banks.push({ id: newId, name, color });
+        bankState.banks.push({ id: newId, name, currency, color });
         mData.openings[newId] = opening;
       }
 
@@ -1227,14 +1380,16 @@
 
     window.bankExportCSV = function() {
       const mData = bankEnsureMonth(bankCurrentMonth);
-      const bankMap = Object.fromEntries(bankState.banks.map(b => [b.id, b.name]));
-      let csv = 'Date,Type,From Bank,To Bank,Amount,Fee,Note\n';
+      const bankMap = Object.fromEntries(bankState.banks.map(b => [b.id, b]));
+      let csv = 'Date,Type,Currency,From Bank,To Bank,Amount,Fee,Note\n';
       mData.transactions.forEach(tx => {
-        const from = (bankMap[tx.bankId] || '').replace(/,/g, ' ');
-        const to = (bankMap[tx.toBankId] || '').replace(/,/g, ' ');
+        const fromBank = bankMap[tx.bankId];
+        const curr = tx.currency || getBankCurr(fromBank);
+        const from = (fromBank?.name || '').replace(/,/g, ' ');
+        const to = (bankMap[tx.toBankId]?.name || '').replace(/,/g, ' ');
         const note = (tx.note || '').replace(/,/g, ' ');
         const fee = tx.fee || 0;
-        csv += `${tx.date},${tx.type},${from},${to},${tx.amount},${fee},${note}\n`;
+        csv += `${tx.date},${tx.type},${curr},${from},${to},${tx.amount},${fee},${note}\n`;
       });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
