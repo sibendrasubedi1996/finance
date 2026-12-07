@@ -166,7 +166,7 @@
     </header>
 
     <main class="max-w-3xl mx-auto px-3 pt-3 space-y-3">
-      <!-- 4-Card Multi-Currency Hero Summary -->
+      <!-- 4-Card Multi-Currency Hero Summary (Only Contribution Banks Included) -->
       <section class="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <div class="bg-slate-900 text-white rounded-xl p-2.5 shadow-sm flex flex-col justify-between">
           <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Total Balance</div>
@@ -284,7 +284,7 @@
     </main>
   </div>
 
-  <!-- Add / Edit Bank Modal (Manual Bank Name Entry Only) -->
+  <!-- Add / Edit Bank Modal (With Contribution vs Non-Contribution Option) -->
   <div id="bankModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-4 space-y-3 shadow-xl">
       <div class="flex items-center justify-between">
@@ -309,6 +309,15 @@
             </select>
           </div>
         </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Account Mode (Contribution)</label>
+          <select id="bankContributionInput" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800">
+            <option value="true">Contribution Bank (Include in Total, Deposit & Withdraw)</option>
+            <option value="false">Non-Contribution Bank (Track balance only, exclude from Totals)</option>
+          </select>
+        </div>
+
         <div class="grid grid-cols-3 gap-2">
           <div class="col-span-2">
             <label class="block text-xs font-semibold text-slate-600 mb-1">Opening Balance</label>
@@ -618,6 +627,7 @@
         // Reset local state before loading user's cloud data
         bankState = { banks: [], months: {} };
         othersState.transactions = [];
+        othersState.accountOrder = [];
 
         authView.classList.add('hidden');
         bankView.classList.add('hidden');
@@ -637,6 +647,9 @@
             }
             if (Array.isArray(data.othersTransactions)) {
               othersState.transactions = data.othersTransactions;
+            }
+            if (Array.isArray(data.othersAccountOrder)) {
+              othersState.accountOrder = data.othersAccountOrder;
             }
           } else {
             saveAllToCloud();
@@ -670,6 +683,7 @@
           email: currentUser.email,
           bankData: bankState,
           othersTransactions: othersState.transactions,
+          othersAccountOrder: othersState.accountOrder,
           updatedAt: new Date().toISOString()
         }, { merge: true });
         setSyncBadge("Synced ✓");
@@ -708,7 +722,7 @@
       }[m]));
     }
 
-    // ==================== APP 1: MY BANK BALANCE (MULTI-CURRENCY) ====================
+    // ==================== APP 1: MY BANK BALANCE (MULTI-CURRENCY + CONTRIBUTION TOGGLE + REORDER) ====================
     const BANK_CURRENCIES = ['Rs', 'USD', 'EUR', 'CAD'];
     const BANK_CURR_SYMBOLS = { Rs: 'Rs', USD: '$', EUR: '€', CAD: 'C$' };
 
@@ -724,6 +738,10 @@
 
     function getBankCurr(bankObj) {
       return (bankObj && bankObj.currency) ? bankObj.currency : 'Rs';
+    }
+
+    function isBankContributing(bankObj) {
+      return !bankObj || bankObj.isContribution !== false;
     }
 
     function getCurrSymbol(currCode) {
@@ -762,6 +780,30 @@
           bankSelectedFilter = 'ALL';
         }
       }
+      bankRender();
+    };
+
+    window.bankMoveOrder = function(bankId, direction) {
+      const idx = bankState.banks.findIndex(b => b.id === bankId);
+      if (idx === -1) return;
+
+      // Find adjacent visible bank in current currency filter so visual swap works immediately
+      let targetIdx = idx + direction;
+      while (targetIdx >= 0 && targetIdx < bankState.banks.length) {
+        const candidate = bankState.banks[targetIdx];
+        if (bankCurrencyFilter === 'ALL' || getBankCurr(candidate) === bankCurrencyFilter) {
+          break;
+        }
+        targetIdx += direction;
+      }
+
+      if (targetIdx < 0 || targetIdx >= bankState.banks.length) return;
+
+      const temp = bankState.banks[idx];
+      bankState.banks[idx] = bankState.banks[targetIdx];
+      bankState.banks[targetIdx] = temp;
+
+      bankSaveState();
       bankRender();
     };
 
@@ -822,16 +864,17 @@
       const mData = bankEnsureMonth(bankCurrentMonth);
       const stats = bankGetStats(bankCurrentMonth);
 
-      // Group totals per currency
+      // Group totals per currency ONLY for Contribution banks
       const totalsByCurr = {};
       BANK_CURRENCIES.forEach(c => {
-        totalsByCurr[c] = { closing: 0, deposit: 0, withdraw: 0, hasBank: false };
+        totalsByCurr[c] = { closing: 0, deposit: 0, withdraw: 0, hasContribBank: false };
       });
 
       bankState.banks.forEach(b => {
+        if (!isBankContributing(b)) return;
         const c = getBankCurr(b);
-        if (!totalsByCurr[c]) totalsByCurr[c] = { closing: 0, deposit: 0, withdraw: 0, hasBank: false };
-        totalsByCurr[c].hasBank = true;
+        if (!totalsByCurr[c]) totalsByCurr[c] = { closing: 0, deposit: 0, withdraw: 0, hasContribBank: false };
+        totalsByCurr[c].hasContribBank = true;
         if (stats[b.id]) {
           totalsByCurr[c].closing += stats[b.id].closing;
           totalsByCurr[c].deposit += stats[b.id].deposit;
@@ -840,12 +883,12 @@
       });
 
       let activeCurrencies = bankCurrencyFilter === 'ALL'
-        ? BANK_CURRENCIES.filter(c => totalsByCurr[c].hasBank || totalsByCurr[c].closing !== 0 || totalsByCurr[c].deposit !== 0 || totalsByCurr[c].withdraw !== 0)
+        ? BANK_CURRENCIES.filter(c => totalsByCurr[c].hasContribBank || totalsByCurr[c].closing !== 0 || totalsByCurr[c].deposit !== 0 || totalsByCurr[c].withdraw !== 0)
         : [bankCurrencyFilter];
 
       if (activeCurrencies.length === 0) activeCurrencies = ['Rs'];
 
-      // Render Multi-Currency Hero Cards
+      // Render Multi-Currency Hero Cards (Contribution Banks Only)
       document.getElementById('bankHeroTotal').innerHTML = activeCurrencies.map(c =>
         `<div class="text-xs sm:text-sm font-extrabold leading-tight break-all">${bankFormatMoney(totalsByCurr[c].closing, c)}</div>`
       ).join('');
@@ -874,8 +917,9 @@
       if (visibleBanks.length === 0) {
         grid.innerHTML = `<div class="col-span-full text-center py-4 text-xs text-slate-400">No banks or wallets added yet. Click "+ Add Bank" above.</div>`;
       } else {
-        visibleBanks.forEach(bank => {
+        visibleBanks.forEach((bank, visIdx) => {
           const bCurr = getBankCurr(bank);
+          const contrib = isBankContributing(bank);
           const s = stats[bank.id] || { opening: 0, closing: 0 };
           const bankNet = s.closing - s.opening;
           const isPlus = bankNet >= 0;
@@ -891,9 +935,19 @@
             ? 'bg-slate-700 text-slate-200'
             : 'bg-slate-200/80 text-slate-700';
 
+          const nonContribBadge = !contrib
+            ? `<span class="text-[8px] font-extrabold px-1 py-0.5 rounded ${isSelected ? 'bg-amber-500/25 text-amber-200' : 'bg-amber-100 text-amber-800'}" title="Excluded from Total, Deposit & Withdraw">Non-Contrib</span>`
+            : '';
+
+          const moveBtnClass = isSelected
+            ? 'text-slate-300 hover:text-white hover:bg-slate-700 disabled:opacity-25'
+            : 'text-slate-400 hover:text-slate-800 hover:bg-slate-200 disabled:opacity-25';
+
           const tile = document.createElement('div');
           tile.className = `relative rounded-xl border p-2.5 cursor-pointer transition select-none flex flex-col justify-between ${
-            isSelected ? 'border-slate-900 bg-slate-900 text-white shadow-sm' : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100 text-slate-800'
+            isSelected
+              ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
+              : (!contrib ? 'border-dashed border-slate-300 bg-slate-50/60 hover:bg-slate-100 text-slate-800' : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100 text-slate-800')
           }`;
           tile.onclick = () => bankSetBankFilter(isSelected ? 'ALL' : bank.id);
 
@@ -905,9 +959,14 @@
                   <span class="text-xs font-bold truncate">${escapeHtml(bank.name)}</span>
                 </div>
                 <div class="flex items-center gap-0.5 shrink-0">
-                  <span class="text-[9px] font-extrabold px-1 py-0.5 rounded ${currBadgeClass}">${escapeHtml(bCurr)}</span>
-                  <button type="button" onclick="event.stopPropagation(); bankOpenEditBankModal('${bank.id}')" class="px-1 rounded text-xs font-bold ${isSelected ? 'text-slate-300 hover:text-white' : 'text-slate-400 hover:text-slate-800'}" title="Edit / Delete">⋮</button>
+                  <button type="button" ${visIdx === 0 ? 'disabled' : ''} onclick="event.stopPropagation(); bankMoveOrder('${bank.id}', -1)" class="px-1 rounded text-[10px] font-bold ${moveBtnClass}" title="Move Left / Earlier">◀</button>
+                  <button type="button" ${visIdx === visibleBanks.length - 1 ? 'disabled' : ''} onclick="event.stopPropagation(); bankMoveOrder('${bank.id}', 1)" class="px-1 rounded text-[10px] font-bold ${moveBtnClass}" title="Move Right / Later">▶</button>
+                  <button type="button" onclick="event.stopPropagation(); bankOpenEditBankModal('${bank.id}')" class="px-1 rounded text-xs font-bold ${isSelected ? 'text-slate-300 hover:text-white' : 'text-slate-400 hover:text-slate-800'}" title="Edit / Switch Mode / Delete">⋮</button>
                 </div>
+              </div>
+              <div class="flex items-center gap-1 mt-1 flex-wrap">
+                <span class="text-[9px] font-extrabold px-1 py-0.2 rounded ${currBadgeClass}">${escapeHtml(bCurr)}</span>
+                ${nonContribBadge}
               </div>
               <div class="text-sm font-extrabold mt-1 break-all">${bankFormatMoney(s.closing, bCurr)}</div>
             </div>
@@ -935,7 +994,8 @@
       } else {
         visibleBanks.forEach(b => {
           const bCurr = getBankCurr(b);
-          txBank.innerHTML += `<option value="${b.id}">${escapeHtml(b.name)} (${bCurr})</option>`;
+          const tag = isBankContributing(b) ? bCurr : `${bCurr} • Non-Contrib`;
+          txBank.innerHTML += `<option value="${b.id}">${escapeHtml(b.name)} (${tag})</option>`;
         });
         if (visibleBanks.some(b => b.id === prevFrom)) txBank.value = prevFrom;
       }
@@ -1242,6 +1302,7 @@
       document.getElementById('bankEditBankId').value = '';
       document.getElementById('bankNameInput').value = '';
       document.getElementById('bankCurrencyInput').value = bankCurrencyFilter !== 'ALL' ? bankCurrencyFilter : 'Rs';
+      document.getElementById('bankContributionInput').value = 'true';
       document.getElementById('bankOpeningInput').value = '0';
       document.getElementById('bankColorInput').value = '#0f172a';
       document.getElementById('bankDeleteBankBtn').classList.add('hidden');
@@ -1253,10 +1314,11 @@
       const bank = bankState.banks.find(b => b.id === bankId);
       if (!bank) return;
       const mData = bankEnsureMonth(bankCurrentMonth);
-      document.getElementById('bankModalTitle').textContent = 'Edit Bank & Opening Balance';
+      document.getElementById('bankModalTitle').textContent = 'Edit Bank & Settings';
       document.getElementById('bankEditBankId').value = bank.id;
       document.getElementById('bankNameInput').value = bank.name;
       document.getElementById('bankCurrencyInput').value = getBankCurr(bank);
+      document.getElementById('bankContributionInput').value = isBankContributing(bank) ? 'true' : 'false';
       document.getElementById('bankOpeningInput').value = mData.openings[bank.id] || 0;
       document.getElementById('bankColorInput').value = bank.color || '#0f172a';
       document.getElementById('bankDeleteBankBtn').classList.remove('hidden');
@@ -1272,6 +1334,7 @@
       const editId = document.getElementById('bankEditBankId').value;
       const name = document.getElementById('bankNameInput').value.trim();
       const currency = document.getElementById('bankCurrencyInput').value || 'Rs';
+      const isContribution = document.getElementById('bankContributionInput').value === 'true';
       const opening = parseFloat(document.getElementById('bankOpeningInput').value) || 0;
       const color = document.getElementById('bankColorInput').value;
       if (!name) return;
@@ -1282,12 +1345,13 @@
         if (bank) {
           bank.name = name;
           bank.currency = currency;
+          bank.isContribution = isContribution;
           bank.color = color;
           mData.openings[editId] = opening;
         }
       } else {
         const newId = 'b_' + Date.now();
-        bankState.banks.push({ id: newId, name, currency, color });
+        bankState.banks.push({ id: newId, name, currency, isContribution, color });
         mData.openings[newId] = opening;
       }
 
@@ -1367,15 +1431,16 @@
     window.bankExportCSV = function() {
       const mData = bankEnsureMonth(bankCurrentMonth);
       const bankMap = Object.fromEntries(bankState.banks.map(b => [b.id, b]));
-      let csv = 'Date,Type,Currency,From Bank,To Bank,Amount,Fee,Note\n';
+      let csv = 'Date,Type,Currency,Mode,From Bank,To Bank,Amount,Fee,Note\n';
       mData.transactions.forEach(tx => {
         const fromBank = bankMap[tx.bankId];
         const curr = tx.currency || getBankCurr(fromBank);
+        const mode = isBankContributing(fromBank) ? 'Contribution' : 'Non-Contribution';
         const from = (fromBank?.name || '').replace(/,/g, ' ');
         const to = (bankMap[tx.toBankId]?.name || '').replace(/,/g, ' ');
         const note = (tx.note || '').replace(/,/g, ' ');
         const fee = tx.fee || 0;
-        csv += `${tx.date},${tx.type},${curr},${from},${to},${tx.amount},${fee},${note}\n`;
+        csv += `${tx.date},${tx.type},${curr},${mode},${from},${to},${tx.amount},${fee},${note}\n`;
       });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -1386,11 +1451,12 @@
       URL.revokeObjectURL(url);
     };
 
-    // ==================== APP 2: TRANSACTIONS WITH OTHERS ====================
+    // ==================== APP 2: TRANSACTIONS WITH OTHERS (+ REORDER ACCOUNTS) ====================
     const OTHERS_CURRENCIES = ['Rs', '$', '€'];
 
     let othersState = {
       transactions: [],
+      accountOrder: [],
       currencyFilter: 'ALL',
       summaryFilter: null,
       selectedPersonKey: null,
@@ -1439,7 +1505,7 @@
     }
 
     function othersComputePeopleMap() {
-      const map = new Map();
+      const rawMap = new Map();
       const sorted = [...othersState.transactions].sort((a, b) => {
         if (a.date !== b.date) return a.date.localeCompare(b.date);
         return (a.createdAt || 0) - (b.createdAt || 0);
@@ -1448,10 +1514,10 @@
       sorted.forEach(tx => {
         const key = othersNormalizeKey(tx.person);
         if (!key) return;
-        if (!map.has(key)) {
-          map.set(key, { key, displayName: tx.person.trim(), currencies: {} });
+        if (!rawMap.has(key)) {
+          rawMap.set(key, { key, displayName: tx.person.trim(), currencies: {} });
         }
-        const personObj = map.get(key);
+        const personObj = rawMap.get(key);
         personObj.displayName = tx.person.trim();
 
         const curr = tx.currency || 'Rs';
@@ -1466,7 +1532,21 @@
           else if (curBal < 0) personObj.currencies[curr] = Math.min(0, curBal + amt);
         }
       });
-      return map;
+
+      // Apply saved manual ordering
+      const orderedMap = new Map();
+      othersState.accountOrder.forEach(k => {
+        if (rawMap.has(k)) {
+          orderedMap.set(k, rawMap.get(k));
+        }
+      });
+      rawMap.forEach((val, k) => {
+        if (!orderedMap.has(k)) {
+          orderedMap.set(k, val);
+        }
+      });
+
+      return orderedMap;
     }
 
     function othersRenderSummary(peopleMap) {
@@ -1523,11 +1603,7 @@
       }`;
     }
 
-    function othersRenderAccounts(peopleMap) {
-      document.getElementById('othersPersonDatalist').innerHTML = Array.from(peopleMap.values())
-        .map(p => `<option value="${escapeHtml(p.displayName)}"></option>`)
-        .join('');
-
+    function othersGetFilteredAccounts(peopleMap) {
       const searchLower = othersState.searchQuery.trim().toLowerCase();
       const filteredPeople = [];
 
@@ -1544,6 +1620,40 @@
         filteredPeople.push({ ...person, currEntries });
       });
 
+      return filteredPeople;
+    }
+
+    window.othersMoveAccountOrder = function(personKey, direction) {
+      const peopleMap = othersComputePeopleMap();
+      const allKeys = Array.from(peopleMap.keys());
+      const visibleList = othersGetFilteredAccounts(peopleMap);
+      const visIdx = visibleList.findIndex(p => p.key === personKey);
+      if (visIdx === -1) return;
+
+      const targetVisIdx = visIdx + direction;
+      if (targetVisIdx < 0 || targetVisIdx >= visibleList.length) return;
+
+      const targetKey = visibleList[targetVisIdx].key;
+      const idxA = allKeys.indexOf(personKey);
+      const idxB = allKeys.indexOf(targetKey);
+      if (idxA === -1 || idxB === -1) return;
+
+      const temp = allKeys[idxA];
+      allKeys[idxA] = allKeys[idxB];
+      allKeys[idxB] = temp;
+
+      othersState.accountOrder = allKeys;
+      othersSaveData();
+      othersRenderAll();
+    };
+
+    function othersRenderAccounts(peopleMap) {
+      document.getElementById('othersPersonDatalist').innerHTML = Array.from(peopleMap.values())
+        .map(p => `<option value="${escapeHtml(p.displayName)}"></option>`)
+        .join('');
+
+      const filteredPeople = othersGetFilteredAccounts(peopleMap);
+
       const hasAnyFilter = Boolean(othersState.selectedPersonKey || othersState.summaryFilter);
       document.getElementById('othersClearFilterBtn').classList.toggle('hidden', !hasAnyFilter);
 
@@ -1553,7 +1663,7 @@
         return;
       }
 
-      grid.innerHTML = filteredPeople.map(p => {
+      grid.innerHTML = filteredPeople.map((p, visIdx) => {
         const isSelected = othersState.selectedPersonKey === p.key;
         const rowsHtml = p.currEntries.map(([curr, bal]) => {
           if (bal > 0.0001) {
@@ -1577,7 +1687,13 @@
         return `<div data-person-key="${escapeHtml(p.key)}" class="others-account-tile cursor-pointer rounded-xl p-2.5 transition flex flex-col gap-1.5 border ${
           isSelected ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600' : 'border-slate-200 bg-slate-50 hover:bg-white'
         }">
-          <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(othersFormatPersonName(p.displayName))}</div>
+          <div class="flex items-center justify-between gap-1">
+            <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(othersFormatPersonName(p.displayName))}</div>
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button type="button" data-move="left" data-key="${escapeHtml(p.key)}" ${visIdx === 0 ? 'disabled' : ''} class="px-1 rounded text-[10px] font-bold text-slate-400 hover:text-slate-800 hover:bg-slate-200 disabled:opacity-25" title="Move Left / Earlier">◀</button>
+              <button type="button" data-move="right" data-key="${escapeHtml(p.key)}" ${visIdx === filteredPeople.length - 1 ? 'disabled' : ''} class="px-1 rounded text-[10px] font-bold text-slate-400 hover:text-slate-800 hover:bg-slate-200 disabled:opacity-25" title="Move Right / Later">▶</button>
+            </div>
+          </div>
           <div class="flex flex-col gap-1">${rowsHtml}</div>
         </div>`;
       }).join('');
@@ -1749,6 +1865,14 @@
     });
 
     document.getElementById('othersAccountsGrid').addEventListener('click', e => {
+      const moveBtn = e.target.closest('button[data-move]');
+      if (moveBtn) {
+        e.stopPropagation();
+        const dir = moveBtn.dataset.move === 'left' ? -1 : 1;
+        othersMoveAccountOrder(moveBtn.dataset.key, dir);
+        return;
+      }
+
       const tile = e.target.closest('.others-account-tile');
       if (!tile) return;
       const pKey = tile.dataset.personKey;
