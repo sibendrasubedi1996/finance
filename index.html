@@ -284,7 +284,7 @@
     </main>
   </div>
 
-  <!-- Add / Edit Bank Modal (With Currency Selection) -->
+  <!-- Add / Edit Bank Modal (Manual Bank Name Entry Only) -->
   <div id="bankModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-4 space-y-3 shadow-xl">
       <div class="flex items-center justify-between">
@@ -292,22 +292,12 @@
         <button onclick="bankCloseBankModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
       </div>
 
-      <div id="bankPresetRow" class="flex flex-wrap gap-1.5">
-        <button type="button" onclick="bankFillPreset('Nabil Bank', '#dc2626', 'Rs')" class="text-[11px] px-2 py-1 rounded-md bg-red-50 text-red-700 font-semibold">Nabil (Rs)</button>
-        <button type="button" onclick="bankFillPreset('NIC Asia', '#e11d48', 'Rs')" class="text-[11px] px-2 py-1 rounded-md bg-rose-50 text-rose-700 font-semibold">NIC Asia (Rs)</button>
-        <button type="button" onclick="bankFillPreset('Global IME', '#2563eb', 'Rs')" class="text-[11px] px-2 py-1 rounded-md bg-blue-50 text-blue-700 font-semibold">Global IME (Rs)</button>
-        <button type="button" onclick="bankFillPreset('eSewa', '#16a34a', 'Rs')" class="text-[11px] px-2 py-1 rounded-md bg-green-50 text-green-700 font-semibold">eSewa (Rs)</button>
-        <button type="button" onclick="bankFillPreset('USD Account', '#0284c7', 'USD')" class="text-[11px] px-2 py-1 rounded-md bg-sky-50 text-sky-700 font-semibold">USD ($)</button>
-        <button type="button" onclick="bankFillPreset('EUR Account', '#4f46e5', 'EUR')" class="text-[11px] px-2 py-1 rounded-md bg-indigo-50 text-indigo-700 font-semibold">EUR (€)</button>
-        <button type="button" onclick="bankFillPreset('CAD Account', '#dc2626', 'CAD')" class="text-[11px] px-2 py-1 rounded-md bg-red-50 text-red-800 font-semibold">CAD (C$)</button>
-      </div>
-
       <form onsubmit="bankSaveBank(event)" class="space-y-3">
         <input type="hidden" id="bankEditBankId" />
         <div class="grid grid-cols-3 gap-2">
           <div class="col-span-2">
             <label class="block text-xs font-semibold text-slate-600 mb-1">Bank / Wallet Name</label>
-            <input type="text" id="bankNameInput" required placeholder="e.g. Nabil USD" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold" />
+            <input type="text" id="bankNameInput" required placeholder="Type bank or wallet name" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Currency</label>
@@ -625,6 +615,10 @@
           avatar.classList.remove('hidden');
         }
 
+        // Reset local state before loading user's cloud data
+        bankState = { banks: [], months: {} };
+        othersState.transactions = [];
+
         authView.classList.add('hidden');
         bankView.classList.add('hidden');
         othersView.classList.add('hidden');
@@ -719,11 +713,7 @@
     const BANK_CURR_SYMBOLS = { Rs: 'Rs', USD: '$', EUR: '€', CAD: 'C$' };
 
     let bankState = {
-      banks: [
-        { id: 'b1', name: 'Nabil Bank', color: '#dc2626', currency: 'Rs' },
-        { id: 'b2', name: 'eSewa', color: '#16a34a', currency: 'Rs' },
-        { id: 'b3', name: 'Cash', color: '#0f172a', currency: 'Rs' }
-      ],
+      banks: [],
       months: {}
     };
     let bankCurrentMonth = new Date().toISOString().slice(0, 7);
@@ -882,7 +872,7 @@
       const visibleBanks = bankState.banks.filter(b => bankCurrencyFilter === 'ALL' || getBankCurr(b) === bankCurrencyFilter);
 
       if (visibleBanks.length === 0) {
-        grid.innerHTML = `<div class="col-span-full text-center py-4 text-xs text-slate-400">No banks found for this filter. Click "+ Add Bank" above.</div>`;
+        grid.innerHTML = `<div class="col-span-full text-center py-4 text-xs text-slate-400">No banks or wallets added yet. Click "+ Add Bank" above.</div>`;
       } else {
         visibleBanks.forEach(bank => {
           const bCurr = getBankCurr(bank);
@@ -940,11 +930,15 @@
       const txBank = document.getElementById('bankTxBank');
       const prevFrom = txBank.value;
       txBank.innerHTML = '';
-      visibleBanks.forEach(b => {
-        const bCurr = getBankCurr(b);
-        txBank.innerHTML += `<option value="${b.id}">${escapeHtml(b.name)} (${bCurr})</option>`;
-      });
-      if (visibleBanks.some(b => b.id === prevFrom)) txBank.value = prevFrom;
+      if (visibleBanks.length === 0) {
+        txBank.innerHTML = `<option value="">-- Add a bank first --</option>`;
+      } else {
+        visibleBanks.forEach(b => {
+          const bCurr = getBankCurr(b);
+          txBank.innerHTML += `<option value="${b.id}">${escapeHtml(b.name)} (${bCurr})</option>`;
+        });
+        if (visibleBanks.some(b => b.id === prevFrom)) txBank.value = prevFrom;
+      }
       bankOnFromBankChange();
 
       // Render Filtered Transactions
@@ -1029,7 +1023,6 @@
       document.getElementById('bankTxAmountLabel').textContent = `Amount (${curr} / ${sym})`;
       document.getElementById('bankTxFeeLabel').innerHTML = `Transfer Fee (${sym}) <span class="text-slate-400 font-normal">(Optional)</span>`;
 
-      // Populate To Bank with same-currency banks only
       const txToBank = document.getElementById('bankTxToBank');
       const prevTo = txToBank.value;
       const sameCurrBanks = bankState.banks.filter(b => getBankCurr(b) === curr);
@@ -1086,7 +1079,7 @@
     window.bankAddTransaction = function(e) {
       e.preventDefault();
       if (bankState.banks.length === 0) {
-        alert('Please add at least one bank first.');
+        alert('Please add at least one bank first using "+ Add Bank".');
         return;
       }
       const bankId = document.getElementById('bankTxBank').value;
@@ -1096,7 +1089,7 @@
       const note = document.getElementById('bankTxNote').value.trim();
       const date = document.getElementById('bankTxDate').value;
 
-      if (!amount || amount <= 0) return;
+      if (!bankId || !amount || amount <= 0) return;
 
       const fromBank = bankState.banks.find(b => b.id === bankId);
       const toBank = bankState.banks.find(b => b.id === toBankId);
@@ -1245,15 +1238,15 @@
     };
 
     window.bankOpenAddBankModal = function() {
-      document.getElementById('bankModalTitle').textContent = 'Add New Bank / Wallet';
+      document.getElementById('bankModalTitle').textContent = 'Add Bank / Wallet';
       document.getElementById('bankEditBankId').value = '';
       document.getElementById('bankNameInput').value = '';
       document.getElementById('bankCurrencyInput').value = bankCurrencyFilter !== 'ALL' ? bankCurrencyFilter : 'Rs';
       document.getElementById('bankOpeningInput').value = '0';
       document.getElementById('bankColorInput').value = '#0f172a';
       document.getElementById('bankDeleteBankBtn').classList.add('hidden');
-      document.getElementById('bankPresetRow').classList.remove('hidden');
       document.getElementById('bankModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('bankNameInput').focus(), 50);
     };
 
     window.bankOpenEditBankModal = function(bankId) {
@@ -1267,18 +1260,11 @@
       document.getElementById('bankOpeningInput').value = mData.openings[bank.id] || 0;
       document.getElementById('bankColorInput').value = bank.color || '#0f172a';
       document.getElementById('bankDeleteBankBtn').classList.remove('hidden');
-      document.getElementById('bankPresetRow').classList.add('hidden');
       document.getElementById('bankModal').classList.remove('hidden');
     };
 
     window.bankCloseBankModal = function() {
       document.getElementById('bankModal').classList.add('hidden');
-    };
-
-    window.bankFillPreset = function(name, color, curr = 'Rs') {
-      document.getElementById('bankNameInput').value = name;
-      document.getElementById('bankColorInput').value = color;
-      document.getElementById('bankCurrencyInput').value = curr;
     };
 
     window.bankSaveBank = function(e) {
