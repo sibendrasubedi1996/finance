@@ -39,29 +39,75 @@
 </head>
 <body class="pb-16">
 
-  <!-- ==================== 0. LOADING & LOGIN SCREEN ==================== -->
-  <div id="authView" class="min-h-screen flex flex-col justify-center px-4 py-10 max-w-md mx-auto">
-    <div class="bg-white border border-slate-200 rounded-3xl p-7 shadow-sm text-center space-y-5">
-      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-slate-900 text-white font-extrabold text-2xl shadow-sm">
-        ₹
+  <!-- ==================== 0. LOADING, LOGIN & CREATE ACCOUNT SCREEN ==================== -->
+  <div id="authView" class="min-h-screen flex flex-col justify-center px-4 py-8 max-w-md mx-auto">
+    <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-7 shadow-sm space-y-5">
+      <div class="text-center">
+        <div class="inline-flex items-center justify-center w-13 h-13 rounded-2xl bg-slate-900 text-white font-extrabold text-2xl shadow-sm">
+          ₹
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 mt-3">Finance Tracker</h1>
+        <p class="text-xs text-slate-500 mt-1">Sign in or create an account to sync your private records across devices.</p>
       </div>
-      <div>
-        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Finance Tracker</h1>
-        <p class="text-xs text-slate-500 mt-1">Sign in with your Gmail to sync your private bank & transaction records across devices.</p>
+
+      <div id="authStatusMsg" class="text-center text-xs font-semibold text-slate-500">Checking login status...</div>
+
+      <div id="authFormsContainer" class="hidden space-y-4">
+        <!-- Sign In / Create Account Switcher -->
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl border border-slate-200">
+          <button type="button" id="tabSignInBtn" onclick="switchAuthTab('signin')" class="py-1.5 text-xs font-extrabold rounded-lg bg-white text-slate-900 shadow-xs transition">
+            Sign In
+          </button>
+          <button type="button" id="tabSignUpBtn" onclick="switchAuthTab('signup')" class="py-1.5 text-xs font-extrabold rounded-lg text-slate-500 hover:text-slate-800 transition">
+            Create Account
+          </button>
+        </div>
+
+        <!-- Email / Password Form -->
+        <form id="emailAuthForm" onsubmit="handleEmailAuth(event)" class="space-y-3">
+          <div id="authNameWrapper" class="hidden">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Full Name</label>
+            <input type="text" id="authFullName" placeholder="e.g. Sibendra Subedi" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-slate-900" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Email Address</label>
+            <input type="email" id="authEmailInput" required placeholder="you@example.com" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-slate-900" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-[11px] font-semibold text-slate-600">Password</label>
+              <button type="button" id="forgotPasswordBtn" onclick="handleForgotPassword()" class="text-[11px] font-semibold text-blue-600 hover:underline">Forgot password?</button>
+            </div>
+            <input type="password" id="authPasswordInput" required minlength="6" placeholder="Min. 6 characters" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-slate-900" />
+          </div>
+
+          <button type="submit" id="emailAuthSubmitBtn" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-bold text-sm shadow-xs transition">
+            Sign In
+          </button>
+        </form>
+
+        <!-- Divider -->
+        <div class="relative flex items-center justify-center">
+          <div class="border-t border-slate-200 w-full"></div>
+          <span class="bg-white px-2.5 text-[11px] font-semibold text-slate-400 uppercase">or</span>
+          <div class="border-t border-slate-200 w-full"></div>
+        </div>
+
+        <!-- Google Login Button -->
+        <button type="button" id="googleLoginBtn" onclick="loginWithGoogle()" class="w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-800 font-bold text-sm shadow-xs transition flex items-center justify-center gap-3">
+          <svg class="w-5 h-5" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
       </div>
 
-      <div id="authStatusMsg" class="text-xs font-semibold text-slate-500">Checking login status...</div>
-
-      <button type="button" id="googleLoginBtn" onclick="loginWithGoogle()" class="hidden w-full py-3 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-800 font-bold text-sm shadow-xs transition flex items-center justify-center gap-3">
-        <svg class="w-5 h-5" viewBox="0 0 24 24">
-          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
-          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
-          <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
-          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
-        </svg>
-        <span>Continue with Google</span>
-      </button>
-
+      <div id="authSuccessBox" class="hidden text-left bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs p-3 rounded-xl font-semibold"></div>
       <div id="authErrorBox" class="hidden text-left bg-rose-50 border border-rose-200 text-rose-700 text-xs p-3 rounded-xl"></div>
     </div>
   </div>
@@ -72,6 +118,7 @@
     <div class="bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 mb-6 flex items-center justify-between gap-2 shadow-xs">
       <div class="flex items-center gap-2.5 min-w-0">
         <img id="userAvatar" src="" alt="" class="w-8 h-8 rounded-full bg-slate-200 shrink-0 hidden" />
+        <div id="userInitialBadge" class="w-8 h-8 rounded-full bg-slate-900 text-white font-extrabold text-xs flex items-center justify-center shrink-0 hidden">U</div>
         <div class="min-w-0">
           <div id="userNameDisplay" class="text-xs font-extrabold text-slate-900 truncate">User</div>
           <div id="userEmailDisplay" class="text-[11px] text-slate-500 truncate">email@gmail.com</div>
@@ -166,7 +213,9 @@
     </header>
 
     <main class="max-w-3xl mx-auto px-3 pt-3 space-y-3">
-      <!-- 4-Card Multi-Currency Hero Summary (Only Contribution Banks Included) -->
+      <!-- 4-Card Multi-Currency Hero Summary -->
+      <!-- Total Balance = All Banks (Contribution + Non-Contribution) -->
+      <!-- This Month, Deposit, Withdraw = Contribution Banks Only -->
       <section class="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <div class="bg-slate-900 text-white rounded-xl p-2.5 shadow-sm flex flex-col justify-between">
           <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Total Balance</div>
@@ -284,7 +333,7 @@
     </main>
   </div>
 
-  <!-- Add / Edit Bank Modal (With Contribution vs Non-Contribution Option) -->
+  <!-- Add / Edit Bank Modal -->
   <div id="bankModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-4 space-y-3 shadow-xl">
       <div class="flex items-center justify-between">
@@ -313,8 +362,8 @@
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Account Mode (Contribution)</label>
           <select id="bankContributionInput" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800">
-            <option value="true">Contribution Bank (Include in Total, Deposit & Withdraw)</option>
-            <option value="false">Non-Contribution Bank (Track balance only, exclude from Totals)</option>
+            <option value="true">Contribution Bank (Include in Total, This Month, Deposit & Withdraw)</option>
+            <option value="false">Non-Contribution Bank (Include in Total Balance only; exclude from Deposit/Withdraw)</option>
           </select>
         </div>
 
@@ -563,7 +612,17 @@
   <!-- ==================== FIREBASE + APP LOGIC ==================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      updateProfile,
+      sendPasswordResetEmail,
+      onAuthStateChanged,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -582,6 +641,101 @@
 
     let currentUser = null;
     let unsubscribeSnapshot = null;
+    let authMode = 'signin';
+
+    function clearAuthMessages() {
+      document.getElementById('authErrorBox').classList.add('hidden');
+      document.getElementById('authSuccessBox').classList.add('hidden');
+    }
+
+    function showAuthError(msg) {
+      const box = document.getElementById('authErrorBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function showAuthSuccess(msg) {
+      const box = document.getElementById('authSuccessBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    window.switchAuthTab = function(mode) {
+      authMode = mode;
+      clearAuthMessages();
+      const signInBtn = document.getElementById('tabSignInBtn');
+      const signUpBtn = document.getElementById('tabSignUpBtn');
+      const nameWrap = document.getElementById('authNameWrapper');
+      const nameInput = document.getElementById('authFullName');
+      const submitBtn = document.getElementById('emailAuthSubmitBtn');
+      const forgotBtn = document.getElementById('forgotPasswordBtn');
+
+      if (mode === 'signup') {
+        signUpBtn.className = 'py-1.5 text-xs font-extrabold rounded-lg bg-white text-slate-900 shadow-xs transition';
+        signInBtn.className = 'py-1.5 text-xs font-extrabold rounded-lg text-slate-500 hover:text-slate-800 transition';
+        nameWrap.classList.remove('hidden');
+        nameInput.required = true;
+        submitBtn.textContent = 'Create Account';
+        forgotBtn.classList.add('hidden');
+      } else {
+        signInBtn.className = 'py-1.5 text-xs font-extrabold rounded-lg bg-white text-slate-900 shadow-xs transition';
+        signUpBtn.className = 'py-1.5 text-xs font-extrabold rounded-lg text-slate-500 hover:text-slate-800 transition';
+        nameWrap.classList.add('hidden');
+        nameInput.required = false;
+        submitBtn.textContent = 'Sign In';
+        forgotBtn.classList.remove('hidden');
+      }
+    };
+
+    window.handleEmailAuth = async function(e) {
+      e.preventDefault();
+      clearAuthMessages();
+      const email = document.getElementById('authEmailInput').value.trim();
+      const password = document.getElementById('authPasswordInput').value;
+      const fullName = document.getElementById('authFullName').value.trim();
+      const submitBtn = document.getElementById('emailAuthSubmitBtn');
+
+      submitBtn.disabled = true;
+      const originalText = submitBtn.textContent;
+      submitBtn.textContent = authMode === 'signup' ? 'Creating Account...' : 'Signing In...';
+
+      try {
+        if (authMode === 'signup') {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          if (fullName) {
+            await updateProfile(cred.user, { displayName: fullName });
+            document.getElementById('userNameDisplay').textContent = fullName;
+          }
+        } else {
+          await signInWithEmailAndPassword(auth, email, password);
+        }
+      } catch (err) {
+        let friendlyMsg = err.message;
+        if (err.code === 'auth/email-already-in-use') friendlyMsg = 'This email is already registered. Please switch to "Sign In".';
+        else if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') friendlyMsg = 'Invalid email or password. Please check and try again.';
+        else if (err.code === 'auth/weak-password') friendlyMsg = 'Password must be at least 6 characters long.';
+        else if (err.code === 'auth/operation-not-allowed') friendlyMsg = 'Email/Password sign-in is not enabled in Firebase Console yet. Enable it under Authentication → Sign-in method.';
+        showAuthError(friendlyMsg);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+      }
+    };
+
+    window.handleForgotPassword = async function() {
+      clearAuthMessages();
+      const email = document.getElementById('authEmailInput').value.trim();
+      if (!email) {
+        showAuthError('Please enter your email address first, then click "Forgot password?".');
+        return;
+      }
+      try {
+        await sendPasswordResetEmail(auth, email);
+        showAuthSuccess(`Password reset link sent to ${email}. Check your inbox (and spam folder).`);
+      } catch (err) {
+        showAuthError('Could not send reset email: ' + err.message);
+      }
+    };
 
     function setSyncBadge(text, isError = false) {
       const el = document.getElementById('syncIndicator');
@@ -593,13 +747,11 @@
     }
 
     window.loginWithGoogle = async function() {
-      const errBox = document.getElementById('authErrorBox');
-      errBox.classList.add('hidden');
+      clearAuthMessages();
       try {
         await signInWithPopup(auth, provider);
       } catch (err) {
-        errBox.textContent = "Login Error: " + err.message;
-        errBox.classList.remove('hidden');
+        showAuthError("Google Login Error: " + err.message);
       }
     };
 
@@ -616,12 +768,20 @@
 
       if (user) {
         currentUser = user;
-        document.getElementById('userNameDisplay').textContent = user.displayName || 'User';
+        const displayName = user.displayName || (user.email ? user.email.split('@')[0] : 'User');
+        document.getElementById('userNameDisplay').textContent = displayName;
         document.getElementById('userEmailDisplay').textContent = user.email || '';
+
         const avatar = document.getElementById('userAvatar');
+        const initialBadge = document.getElementById('userInitialBadge');
         if (user.photoURL) {
           avatar.src = user.photoURL;
           avatar.classList.remove('hidden');
+          initialBadge.classList.add('hidden');
+        } else {
+          avatar.classList.add('hidden');
+          initialBadge.textContent = displayName.charAt(0).toUpperCase();
+          initialBadge.classList.remove('hidden');
         }
 
         // Reset local state before loading user's cloud data
@@ -669,8 +829,8 @@
         bankView.classList.add('hidden');
         othersView.classList.add('hidden');
         authView.classList.remove('hidden');
-        document.getElementById('authStatusMsg').textContent = "Please sign in to continue";
-        document.getElementById('googleLoginBtn').classList.remove('hidden');
+        document.getElementById('authStatusMsg').classList.add('hidden');
+        document.getElementById('authFormsContainer').classList.remove('hidden');
       }
     });
 
@@ -722,7 +882,7 @@
       }[m]));
     }
 
-    // ==================== APP 1: MY BANK BALANCE (MULTI-CURRENCY + CONTRIBUTION TOGGLE + REORDER) ====================
+    // ==================== APP 1: MY BANK BALANCE ====================
     const BANK_CURRENCIES = ['Rs', 'USD', 'EUR', 'CAD'];
     const BANK_CURR_SYMBOLS = { Rs: 'Rs', USD: '$', EUR: '€', CAD: 'C$' };
 
@@ -787,7 +947,6 @@
       const idx = bankState.banks.findIndex(b => b.id === bankId);
       if (idx === -1) return;
 
-      // Find adjacent visible bank in current currency filter so visual swap works immediately
       let targetIdx = idx + direction;
       while (targetIdx >= 0 && targetIdx < bankState.banks.length) {
         const candidate = bankState.banks[targetIdx];
@@ -864,45 +1023,48 @@
       const mData = bankEnsureMonth(bankCurrentMonth);
       const stats = bankGetStats(bankCurrentMonth);
 
-      // Group totals per currency ONLY for Contribution banks
+      // Total Balance includes ALL banks (Contribution + Non-Contribution)
+      // Deposit & Withdraw include ONLY Contribution banks
       const totalsByCurr = {};
       BANK_CURRENCIES.forEach(c => {
-        totalsByCurr[c] = { closing: 0, deposit: 0, withdraw: 0, hasContribBank: false };
+        totalsByCurr[c] = { closingAll: 0, depositContrib: 0, withdrawContrib: 0, hasAnyBank: false };
       });
 
       bankState.banks.forEach(b => {
-        if (!isBankContributing(b)) return;
         const c = getBankCurr(b);
-        if (!totalsByCurr[c]) totalsByCurr[c] = { closing: 0, deposit: 0, withdraw: 0, hasContribBank: false };
-        totalsByCurr[c].hasContribBank = true;
+        const contrib = isBankContributing(b);
+        if (!totalsByCurr[c]) totalsByCurr[c] = { closingAll: 0, depositContrib: 0, withdrawContrib: 0, hasAnyBank: false };
+        totalsByCurr[c].hasAnyBank = true;
         if (stats[b.id]) {
-          totalsByCurr[c].closing += stats[b.id].closing;
-          totalsByCurr[c].deposit += stats[b.id].deposit;
-          totalsByCurr[c].withdraw += stats[b.id].withdraw;
+          totalsByCurr[c].closingAll += stats[b.id].closing;
+          if (contrib) {
+            totalsByCurr[c].depositContrib += stats[b.id].deposit;
+            totalsByCurr[c].withdrawContrib += stats[b.id].withdraw;
+          }
         }
       });
 
       let activeCurrencies = bankCurrencyFilter === 'ALL'
-        ? BANK_CURRENCIES.filter(c => totalsByCurr[c].hasContribBank || totalsByCurr[c].closing !== 0 || totalsByCurr[c].deposit !== 0 || totalsByCurr[c].withdraw !== 0)
+        ? BANK_CURRENCIES.filter(c => totalsByCurr[c].hasAnyBank || totalsByCurr[c].closingAll !== 0 || totalsByCurr[c].depositContrib !== 0 || totalsByCurr[c].withdrawContrib !== 0)
         : [bankCurrencyFilter];
 
       if (activeCurrencies.length === 0) activeCurrencies = ['Rs'];
 
-      // Render Multi-Currency Hero Cards (Contribution Banks Only)
+      // Render Multi-Currency Hero Cards
       document.getElementById('bankHeroTotal').innerHTML = activeCurrencies.map(c =>
-        `<div class="text-xs sm:text-sm font-extrabold leading-tight break-all">${bankFormatMoney(totalsByCurr[c].closing, c)}</div>`
+        `<div class="text-xs sm:text-sm font-extrabold leading-tight break-all">${bankFormatMoney(totalsByCurr[c].closingAll, c)}</div>`
       ).join('');
 
       document.getElementById('bankHeroDeposit').innerHTML = activeCurrencies.map(c =>
-        `<div class="text-xs sm:text-sm font-extrabold text-emerald-700 leading-tight break-all">${bankFormatMoney(totalsByCurr[c].deposit, c)}</div>`
+        `<div class="text-xs sm:text-sm font-extrabold text-emerald-700 leading-tight break-all">${bankFormatMoney(totalsByCurr[c].depositContrib, c)}</div>`
       ).join('');
 
       document.getElementById('bankHeroWithdraw').innerHTML = activeCurrencies.map(c =>
-        `<div class="text-xs sm:text-sm font-extrabold text-rose-700 leading-tight break-all">${bankFormatMoney(totalsByCurr[c].withdraw, c)}</div>`
+        `<div class="text-xs sm:text-sm font-extrabold text-rose-700 leading-tight break-all">${bankFormatMoney(totalsByCurr[c].withdrawContrib, c)}</div>`
       ).join('');
 
       document.getElementById('bankHeroNet').innerHTML = activeCurrencies.map(c => {
-        const net = totalsByCurr[c].deposit - totalsByCurr[c].withdraw;
+        const net = totalsByCurr[c].depositContrib - totalsByCurr[c].withdrawContrib;
         const isPos = net >= 0;
         const cls = isPos ? 'text-emerald-700' : 'text-rose-700';
         const sign = isPos ? '+' : '−';
@@ -936,7 +1098,7 @@
             : 'bg-slate-200/80 text-slate-700';
 
           const nonContribBadge = !contrib
-            ? `<span class="text-[8px] font-extrabold px-1 py-0.5 rounded ${isSelected ? 'bg-amber-500/25 text-amber-200' : 'bg-amber-100 text-amber-800'}" title="Excluded from Total, Deposit & Withdraw">Non-Contrib</span>`
+            ? `<span class="text-[8px] font-extrabold px-1 py-0.5 rounded ${isSelected ? 'bg-amber-500/25 text-amber-200' : 'bg-amber-100 text-amber-800'}" title="Included in Total Balance; excluded from This Month, Deposit & Withdraw">Non-Contrib</span>`
             : '';
 
           const moveBtnClass = isSelected
@@ -1451,7 +1613,7 @@
       URL.revokeObjectURL(url);
     };
 
-    // ==================== APP 2: TRANSACTIONS WITH OTHERS (+ REORDER ACCOUNTS) ====================
+    // ==================== APP 2: TRANSACTIONS WITH OTHERS ====================
     const OTHERS_CURRENCIES = ['Rs', '$', '€'];
 
     let othersState = {
@@ -1533,7 +1695,6 @@
         }
       });
 
-      // Apply saved manual ordering
       const orderedMap = new Map();
       othersState.accountOrder.forEach(k => {
         if (rawMap.has(k)) {
