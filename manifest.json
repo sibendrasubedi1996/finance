@@ -1,0 +1,19 @@
+{
+  "name": "Hisab & Bank Manager",
+  "short_name": "Finance",
+  "description": "Personal Bank Balance & Transaction Tracker",
+  "start_url": "/finance/",
+  "scope": "/finance/",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#0f172a",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
